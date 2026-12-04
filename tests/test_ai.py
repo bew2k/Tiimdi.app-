@@ -251,5 +251,21 @@ class FeatureTests(AITestCase):
         self.assertEqual(res["provider"], "mock")
 
 
+class ParseQueryTests(unittest.TestCase):
+    def test_now_is_not_happy_hour(self):
+        # "сейчас" (now) contains "час" (hour): this used to enable the happy-hour filter
+        self.assertIsNone(ai.parse_food_query("что поесть сейчас рядом")["deal_type"])
+        self.assertIsNone(ai.parse_food_query("часто беру донер")["deal_type"])
+
+    def test_happy_hour_words(self):
+        for q in ("счастливые часы", "акции на час", "happy hour кофе", "скидки два часа"):
+            self.assertEqual(ai.parse_food_query(q)["deal_type"], "happy_hour", q)
+
+    def test_budget_and_food_terms(self):
+        p = ai.parse_food_query("хочу шаурму до 1500 тг")
+        self.assertEqual(p["budget"], 1500)
+        self.assertIn("донер", p["terms"])
+
+
 if __name__ == "__main__":
     unittest.main()

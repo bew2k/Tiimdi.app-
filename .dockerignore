@@ -1,0 +1,6 @@
+.git
+.env
+dump.rdb
+__pycache__/
+*.pyc
+postman/

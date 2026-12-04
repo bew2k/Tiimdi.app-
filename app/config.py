@@ -26,9 +26,33 @@ REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 DATA_DIR = os.getenv("DATA_DIR", os.path.join(os.path.dirname(__file__), "..", "data"))
 CACHE_TTL = _int("CACHE_TTL", 60)
 
+# Allowed CORS origins (comma-separated). By default only the app's own local address.
+_cors_raw = os.getenv("CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000")
+CORS_ORIGINS = [o.strip() for o in _cors_raw.split(",") if o.strip()]
+
 # Behind a reverse proxy (nginx, Caddy) the real client IP is in X-Forwarded-For.
-# If the API is exposed to the internet directly, without a proxy, set TRUST_PROXY=0.
-TRUST_PROXY = _flag("TRUST_PROXY", True)
+# Off by default (False), so X-Forwarded-For cannot be forged when the API is exposed directly.
+TRUST_PROXY = _flag("TRUST_PROXY", False)
+
+# --- Authentication (JWT) ---
+# Token signing secret. If unset, a random one is generated on first start and stored in the DB
+# (table app_secrets): every install has its own, so tokens cannot be forged from a known string.
+# The old default value from earlier versions is treated as "not set".
+_OLD_DEFAULT_SECRET = "tiimdi-dev-secret-change-in-production"
+JWT_SECRET = os.getenv("JWT_SECRET", "").strip()
+if JWT_SECRET == _OLD_DEFAULT_SECRET:
+    JWT_SECRET = ""
+JWT_ALG = "HS256"
+JWT_EXPIRE_HOURS = _int("JWT_EXPIRE_HOURS", 72)
+
+# Demo accounts (admin, moderator, business, student) with public passwords, for local demos.
+# OFF by default. Set DEMO_ACCOUNTS=1 only on a local machine.
+# A server on the internet must run with DEMO_ACCOUNTS=0: the demo accounts are then locked.
+DEMO_ACCOUNTS = _flag("DEMO_ACCOUNTS", False)
+
+# Real administrator for a server (optional): created at startup if this login does not exist yet.
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "").strip()
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 
 # --- AI (see app/ai.py and .env.example) ---
 AI_PROVIDER = os.getenv("AI_PROVIDER", "mock")      # mock | openai_compat

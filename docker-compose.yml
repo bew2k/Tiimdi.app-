@@ -1,6 +1,9 @@
 services:
   db:
     image: postgis/postgis:16-3.4
+    # Same policy as the api: after Docker restarts, the database comes back together with the API
+    # (previously the API came up alone and waited for the database forever).
+    restart: on-failure
     environment:
       POSTGRES_USER: tiimdi
       POSTGRES_PASSWORD: tiimdi
@@ -20,6 +23,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: on-failure
     # ports: ["6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -33,7 +37,15 @@ services:
     environment:
       DATABASE_URL: postgresql://tiimdi:tiimdi@db:5432/tiimdi
       REDIS_URL: redis://redis:6379/0
-      TRUST_PROXY: ${TRUST_PROXY:-1}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
+      # Empty = a secret is generated on first start and stored in the DB (every install has its own).
+      JWT_SECRET: ${JWT_SECRET:-}
+      # Demo accounts with public passwords (quick-login buttons). Off by default.
+      # Turn on only on your own machine: DEMO_ACCOUNTS=1 in .env. Never on an internet-facing server.
+      DEMO_ACCOUNTS: ${DEMO_ACCOUNTS:-0}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_API_KEY: ${AI_API_KEY:-}
@@ -51,6 +63,17 @@ services:
       redis: {condition: service_healthy}
     volumes:
       - ./data:/srv/data:ro
+
+  # Phone link (optional, off by default): docker compose --profile phone up -d
+  # Gives a free temporary https://....trycloudflare.com address, no software to install.
+  # Demo moderator/admin accounts are refused through this tunnel (see app/auth.py).
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["phone"]
+    command: tunnel --no-autoupdate --url http://api:8000
+    depends_on: [api]
+    # "no": after Docker or the computer restarts, the public link does NOT reopen by itself.
+    restart: "no"
 
 volumes:
   pgdata:

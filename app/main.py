@@ -6,20 +6,21 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from . import ai, cache, db, ranking
-from .config import TRUST_PROXY
+from . import ai, auth, cache, db, ranking
+from .config import CORS_ORIGINS, TRUST_PROXY
 from .profanity import has_profanity
 
 log = logging.getLogger("tiimdi.api")
 
 Category = Literal["canteen", "fastfood", "cafe", "bakery", "grocery", "coffee"]
 Sort = Literal["best", "price", "distance", "discount"]
+DealType = Literal["regular", "surprise_box", "happy_hour"]
 STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
 
 
@@ -35,10 +36,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Tiimdi API",
     description="Food deals geo-aggregator: PostGIS + Redis. Data is mock data from CSV.",
-    version="0.21.0",
+    version="0.23.0",
     lifespan=lifespan,
 )
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])  # MVP only
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Device-Id"],
+)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 _DEVICE = re.compile(r"^[A-Za-z0-9-]{16,64}$")
@@ -70,13 +77,13 @@ Lat = Query(..., ge=-90, le=90, description="Latitude, e.g. 43.2352")
 Lon = Query(..., ge=-180, le=180, description="Longitude, e.g. 76.9094")
 
 
-async def _ranked(lat, lon, radius, category, max_price, sort, limit, budget=None):
+async def _ranked(lat, lon, radius, category, max_price, sort, limit, budget=None, deal_type=None):
     """Shared by /deals/nearby, /deals/trending, /recommend. Cached in Redis."""
-    key = f"n:{lat:.4f}:{lon:.4f}:{radius}:{category}:{max_price}:{sort}:{limit}:{budget}"
+    key = f"n:{lat:.4f}:{lon:.4f}:{radius}:{category}:{max_price}:{deal_type}:{sort}:{limit}:{budget}"
     hit = await cache.cache_get(key)
     if hit is not None:
         return hit, True
-    deals = await db.deals_nearby(lat, lon, radius, category, max_price)
+    deals = await db.deals_nearby(lat, lon, radius, category, max_price, deal_type)
     deals = ranking.enrich(deals, radius, budget)
     deals.sort(key=ranking.SORTS[sort])
     deals = deals[:limit]
@@ -86,7 +93,8 @@ async def _ranked(lat, lon, radius, category, max_price, sort, limit, budget=Non
 
 @app.get("/health", tags=["system"])
 async def health():
-    return {"status": "ok", "redis": await cache.ping(), "ai": await ai.status()}
+    return {"status": "ok", "redis": await cache.ping(), "ai": await ai.status(),
+            "demo_accounts": auth.DEMO_ENABLED}
 
 
 @app.get("/deals/nearby", tags=["deals"], summary="Deals within a radius (PostGIS ST_DWithin)")
@@ -95,10 +103,11 @@ async def deals_nearby(
     radius: int = Query(500, ge=50, le=5000, description="meters"),
     category: Category | None = None,
     max_price: int | None = Query(None, ge=0, description="₸, filter such as 'up to 1000 ₸'"),
+    deal_type: DealType | None = Query(None, description="regular | surprise_box | happy_hour"),
     sort: Sort = "best",
     limit: int = Query(20, ge=1, le=100),
 ):
-    deals, cached = await _ranked(lat, lon, radius, category, max_price, sort, limit)
+    deals, cached = await _ranked(lat, lon, radius, category, max_price, sort, limit, deal_type=deal_type)
     return {"count": len(deals), "cached": cached, "items": deals}
 
 
@@ -138,10 +147,16 @@ async def recommend(lat: float = Lat, lon: float = Lon,
 
 
 @app.get("/deals/{deal_id}", tags=["deals"])
-async def deal_detail(deal_id: int):
+async def deal_detail(deal_id: int, user: dict | None = Depends(auth.get_optional_user)):
     d = await db.get_deal(deal_id)
     if not d:
         raise HTTPException(404, "Deal not found")
+    if d["status"] != "active":
+        # Deals under moderation or rejected are visible only to moderators, admins, the author and the venue owner
+        allowed = bool(user) and (user["role"] in auth.STAFF_ROLES or user["id"] in (
+            (await db.get_deal_access(deal_id)) or {}).values())
+        if not allowed:
+            raise HTTPException(404, "Deal not found")
     return d
 
 
@@ -154,12 +169,25 @@ async def venues_nearby(lat: float = Lat, lon: float = Lon,
     return {"count": len(items), "items": items}
 
 
+@app.get("/menu/search", tags=["venues"], summary="Search dishes in the menus of venues within a radius")
+async def menu_search(
+    q: str = Query(..., min_length=1, max_length=80, description="Dish name, e.g. лагман"),
+    lat: float = Lat, lon: float = Lon,
+    radius: int = Query(1000, ge=50, le=5000),
+    max_price: int | None = Query(None, ge=0),
+):
+    items = await db.search_menu(lat, lon, radius, q, max_price)
+    return {"count": len(items), "query": q, "items": items}
+
+
 class VenueIn(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     category: Category
     address: str | None = None
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
+    hours: str | None = Field(None, max_length=40)
+    phone: str | None = Field(None, max_length=40)
 
 
 class DealIn(BaseModel):
@@ -169,17 +197,106 @@ class DealIn(BaseModel):
     old_price: int | None = Field(None, ge=0, le=100000)
     description: str | None = Field(None, max_length=500)
     ends_at: datetime | None = None
+    deal_type: DealType = "regular"
 
 
-@app.post("/venues", status_code=201, tags=["venues"], summary="Venue registers (cold start)")
-async def add_venue(v: VenueIn):
-    created = await db.create_venue(v.name, v.category, v.address, v.lat, v.lon)
+class RegisterIn(BaseModel):
+    username: str = Field(min_length=3, max_length=32, pattern=r"^[A-Za-z0-9_.-]+$")
+    password: str = Field(min_length=6, max_length=128)
+    email: str | None = Field(None, max_length=120, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    display_name: str | None = Field(None, max_length=40)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _empty_email(cls, v):
+        return None if isinstance(v, str) and not v.strip() else v
+
+
+class LoginIn(BaseModel):
+    login: str | None = Field(None, min_length=1, max_length=120)
+    username: str | None = Field(None, min_length=1, max_length=120)
+    password: str = Field(min_length=1, max_length=128)
+
+
+@app.post("/auth/register", status_code=201, tags=["auth"], summary="Register a user")
+async def register(body: RegisterIn, request: Request):
+    ip = client_id(request)
+    if not await cache.rate_limit(f"rl:reg:{ip}", limit=10, window=3600):
+        raise HTTPException(429, "Слишком много регистраций, попробуйте позже")
+    if has_profanity(body.username) or (body.display_name and has_profanity(body.display_name)):
+        raise HTTPException(400, "Имя содержит недопустимые слова")
+    pw_hash = auth.hash_password(body.password)
+    user = await db.create_user(body.username, body.email, body.display_name, pw_hash, role="user")
+    if not user:
+        raise HTTPException(409, "Пользователь с таким логином или email уже существует")
+    token = auth.create_access_token(user["id"], user["role"])
+    return {"access_token": token, "token_type": "bearer", "user": user}
+
+
+@app.post("/auth/login", tags=["auth"], summary="Log in with username/email and password")
+async def login(body: LoginIn, request: Request):
+    ip = client_id(request)
+    if not await cache.rate_limit(f"rl:login:{ip}", limit=20, window=60):
+        raise HTTPException(429, "Слишком много попыток входа, подождите минуту")
+    ident = (body.login or body.username or "").strip()
+    if not ident:
+        raise HTTPException(422, "Укажите логин или email")
+    user = await db.get_user_by_login(ident)
+    if not user or not auth.verify_password(body.password, user["password_hash"]):
+        raise HTTPException(401, "Неверный логин или пароль")
+    if auth.is_demo_staff(user["username"]) and auth.via_public_tunnel(request):
+        # the demo admin and demo moderator passwords are public: these dashboards are closed to internet links
+        raise HTTPException(403, "Демо-кабинеты модератора и админа открываются только на ноутбуке")
+    user_pub = {k: v for k, v in user.items() if k != "password_hash"}
+    token = auth.create_access_token(user["id"], user["role"])
+    return {"access_token": token, "token_type": "bearer", "user": user_pub}
+
+
+@app.get("/auth/demo-accounts", tags=["auth"], summary="Demo accounts for the quick-login buttons (DEMO_ACCOUNTS=1 only)")
+async def demo_accounts(request: Request):
+    if not auth.DEMO_ENABLED:
+        raise HTTPException(404, "Демо-режим выключен")
+    remote = auth.via_public_tunnel(request)
+    return {"items": [{k: u[k] for k in ("username", "password", "label", "role")}
+                      for u in auth.DEMO_USERS if not (remote and u["role"] in auth.STAFF_ROLES)]}
+
+
+@app.get("/auth/me", tags=["auth"], summary="Current user's profile and points")
+async def auth_me(user: dict = Depends(auth.get_current_user)):
+    stats = await db.get_user_profile_stats(user["id"])
+    return {**user, "stats": stats}
+
+
+@app.get("/favorites", tags=["favorites"], summary="User's saved deals")
+async def get_favorites(user: dict = Depends(auth.get_current_user)):
+    return {"items": await db.list_favorites(user["id"])}
+
+
+@app.post("/favorites/{deal_id}", status_code=201, tags=["favorites"])
+async def add_favorite(deal_id: int, user: dict = Depends(auth.get_current_user)):
+    ok = await db.save_favorite(user["id"], deal_id)
+    if ok is None:
+        raise HTTPException(404, "Deal not found")
+    return {"deal_id": deal_id, "saved": True}
+
+
+@app.delete("/favorites/{deal_id}", tags=["favorites"])
+async def del_favorite(deal_id: int, user: dict = Depends(auth.get_current_user)):
+    await db.remove_favorite(user["id"], deal_id)
+    return {"deal_id": deal_id, "saved": False}
+
+
+@app.post("/venues", status_code=201, tags=["venues"], summary="Register a venue (business/mod/admin)")
+async def add_venue(v: VenueIn, user: dict = Depends(auth.require_roles("business", "mod", "admin"))):
+    created = await db.create_venue(v.name, v.category, v.address, v.lat, v.lon,
+                                    owner_id=user["id"], hours=v.hours, phone=v.phone)
     await cache.invalidate()
     return created
 
 
-@app.post("/deals", status_code=201, tags=["deals"], summary="Venue adds a deal")
-async def add_deal(body: DealIn, request: Request):
+@app.post("/deals", status_code=201, tags=["deals"], summary="Add a deal (business/mod/admin)")
+async def add_deal(body: DealIn, request: Request,
+                   user: dict = Depends(auth.require_roles("business", "mod", "admin"))):
     if body.old_price is not None and body.old_price < body.price:
         raise HTTPException(422, "old_price must be >= price")
     ends_at = body.ends_at
@@ -188,25 +305,40 @@ async def add_deal(body: DealIn, request: Request):
             ends_at = ends_at.replace(tzinfo=timezone.utc)
         if ends_at <= datetime.now(timezone.utc):
             raise HTTPException(422, "ends_at must be in the future")
+    venue = await db.get_venue_owner(body.venue_id)
+    if not venue:
+        raise HTTPException(404, "Venue not found")
+    if user["role"] == "business" and venue["owner_id"] != user["id"]:
+        raise HTTPException(403, "Можно добавлять акции только для своего заведения")
     ip = client_id(request)
     if not await cache.rate_limit(f"rl:deal:{ip}", limit=10, window=60):
         raise HTTPException(429, "Too many requests, try again in a minute")
+    status = "pending" if user["role"] == "business" else "active"
     d = await db.create_deal(body.venue_id, body.title, body.price, body.old_price,
-                             body.description, ends_at)
-    if d is None:
-        raise HTTPException(404, "Venue not found")
-    await cache.invalidate()
+                             body.description, ends_at, status=status, created_by=user["id"],
+                             deal_type=body.deal_type)
+    await db.add_points(user["id"], 10)
+    if status == "active":
+        await cache.invalidate()
     return d
 
 
-@app.post("/deals/{deal_id}/upvote", tags=["deals"], summary="Confirm the price (once per day per client)")
-async def upvote(deal_id: int, request: Request):
+@app.post("/deals/{deal_id}/upvote", tags=["deals"], summary="Confirm the price")
+async def upvote(deal_id: int, request: Request, user: dict | None = Depends(auth.get_optional_user)):
     ip = client_id(request)
-    if not await cache.first_time(f"uv:{deal_id}:{ip}"):
-        raise HTTPException(409, "Already upvoted")
-    n = await db.upvote(deal_id)
-    if n is None:
-        raise HTTPException(404, "Deal not found")
+    if user is not None:
+        n, already = await db.upvote(deal_id, user_id=user["id"])
+        if already:
+            raise HTTPException(409, "Already upvoted")
+        if n is None:
+            raise HTTPException(404, "Deal not found")
+    else:
+        if not await cache.first_time(f"uv:{deal_id}:{ip}"):
+            raise HTTPException(409, "Already upvoted")
+        n, _ = await db.upvote(deal_id, user_id=None)
+        if n is None:
+            raise HTTPException(404, "Deal not found")
+    await db.log_event(user["id"] if user else None, author_key(request), "upvote", deal_id=deal_id)
     await cache.invalidate()
     return {"deal_id": deal_id, "upvotes": n}
 
@@ -230,8 +362,10 @@ async def ai_status():
     return await ai.status()
 
 
-@app.post("/menu/extract", tags=["ai"], summary="Menu photo -> list of items (saves nothing)")
-async def menu_extract(request: Request, file: UploadFile = File(...)):
+@app.post("/menu/extract", tags=["ai"], summary="Menu photo -> list of items (business/mod/admin, saves nothing)")
+async def menu_extract(request: Request, file: UploadFile = File(...),
+                       user: dict = Depends(auth.require_roles("business", "mod", "admin"))):
+    # Dashboards only: every call spends the paid/free AI quota
     ip = client_id(request)
     if not await cache.rate_limit(f"rl:menu:{ip}", limit=5, window=60):
         raise HTTPException(429, "Слишком часто, подождите минуту")
@@ -264,13 +398,18 @@ class MenuIn(BaseModel):
     replace: bool = False
 
 
-@app.post("/venues/{venue_id}/menu", status_code=201, tags=["venues"], summary="Save the venue's menu")
-async def save_menu(venue_id: int, body: MenuIn):
+@app.post("/venues/{venue_id}/menu", status_code=201, tags=["venues"], summary="Save the venue's menu (business/mod/admin)")
+async def save_menu(venue_id: int, body: MenuIn,
+                    user: dict = Depends(auth.require_roles("business", "mod", "admin"))):
+    venue = await db.get_venue_owner(venue_id)
+    if not venue:
+        raise HTTPException(404, "Venue not found")
+    if user["role"] == "business" and venue["owner_id"] != user["id"]:
+        raise HTTPException(403, "Можно редактировать меню только своего заведения")
     cats = ai.MENU_CATEGORIES
     rows = [(i.name.strip(), i.price, i.category if i.category in cats else "other") for i in body.items]
     n = await db.save_menu(venue_id, rows, body.replace)
-    if n is None:
-        raise HTTPException(404, "Venue not found")
+    await db.add_points(user["id"], 5)
     return {"venue_id": venue_id, "saved": n}
 
 
@@ -292,20 +431,33 @@ async def venue_reviews(venue_id: int):
 
 
 @app.post("/venues/{venue_id}/reviews", status_code=201, tags=["reviews"], summary="Leave a review")
-async def add_review(venue_id: int, body: ReviewIn, request: Request, response: Response):
+async def add_review(venue_id: int, body: ReviewIn, request: Request, response: Response,
+                     user: dict | None = Depends(auth.get_optional_user)):
     if not await cache.rate_limit(f"rl:review:{client_id(request)}", limit=5, window=60):
         raise HTTPException(429, "Слишком часто, подождите минуту")
-    key = author_key(request)
+    key = f"u:{user['id']}" if user else author_key(request)
     if not await cache.rate_limit(f"rl:review:day:{key}", limit=20, window=86400):
         raise HTTPException(429, "Слишком много отзывов за сутки")
-    if has_profanity(body.body) or has_profanity(body.author):
+    author_name = (user.get("display_name") or user["username"]) if user else body.author.strip()
+    if has_profanity(body.body) or has_profanity(author_name):
         raise HTTPException(400, "Отзыв содержит недопустимые слова")
-    r = await db.create_review(venue_id, body.author.strip(), body.rating, body.body.strip(), key)
+    r = await db.create_review(venue_id, author_name, body.rating, body.body.strip(), key,
+                               user_id=user["id"] if user else None)
     if r is None:
         raise HTTPException(404, "Venue not found")
     await cache.invalidate()                      # the venue's rating changed: invalidate the results cache
     response.status_code = 200 if r["updated"] else 201
     return r
+
+
+@app.post("/reviews/{review_id}/report", tags=["reviews"], summary="Report a review")
+async def report_review(review_id: int, request: Request):
+    if not await cache.rate_limit(f"rl:rep:{client_id(request)}", limit=10, window=3600):
+        raise HTTPException(429, "Слишком много жалоб, попробуйте позже")
+    cnt = await db.report_review(review_id)
+    if cnt is None:
+        raise HTTPException(404, "Review not found")
+    return {"id": review_id, "reports_count": cnt}
 
 
 class BizRequestIn(BaseModel):
@@ -318,12 +470,223 @@ class BizRequestIn(BaseModel):
 
 @app.post("/business-requests", status_code=201, tags=["business"],
           summary="Venue application: the 'business' role is granted by a moderator after review")
-async def business_request(body: BizRequestIn, request: Request):
+async def business_request(body: BizRequestIn, request: Request,
+                           user: dict | None = Depends(auth.get_optional_user)):
     if not await cache.rate_limit(f"rl:biz:{client_id(request)}", limit=3, window=3600):
         raise HTTPException(429, "Слишком много заявок, попробуйте позже")
     rid = await db.create_business_request(body.venue_name.strip(), body.address, body.phone,
-                                           body.contact_name, body.comment)
+                                           body.contact_name, body.comment,
+                                           user_id=user["id"] if user else None)
     return {"id": rid, "status": "pending"}
+
+
+# ---------------------------------------------------------------- business, moderation, admin
+class DecisionIn(BaseModel):
+    decision: Literal["approved", "rejected"]
+
+
+class DealStatusIn(BaseModel):
+    status: Literal["active", "pending", "rejected"]
+
+
+class ReviewVisibilityIn(BaseModel):
+    status: Literal["visible", "hidden"]
+
+
+class RoleIn(BaseModel):
+    role: Literal["user", "business", "mod", "admin"]
+
+
+@app.get("/business/analytics", tags=["business"], summary="Business dashboard analytics")
+async def business_analytics(user: dict = Depends(auth.require_roles("business", "admin"))):
+    return await db.get_business_analytics(user["id"], is_admin=(user["role"] == "admin"))
+
+
+@app.get("/mod/business-requests", tags=["moderation"])
+async def mod_list_requests(status: Literal["pending", "approved", "rejected", "all"] = "pending",
+                            user: dict = Depends(auth.require_roles("mod", "admin"))):
+    return {"items": await db.list_business_requests(status)}
+
+
+@app.post("/mod/business-requests/{request_id}/decision", tags=["moderation"])
+async def mod_decide_request(request_id: int, body: DecisionIn,
+                             user: dict = Depends(auth.require_roles("mod", "admin"))):
+    res = await db.decide_business_request(request_id, body.decision, user["id"])
+    if not res:
+        raise HTTPException(404, "Business request not found")
+    return res
+
+
+@app.get("/mod/deals", tags=["moderation"])
+async def mod_list_deals(status: Literal["pending", "active", "rejected", "all"] = "pending",
+                         user: dict = Depends(auth.require_roles("mod", "admin"))):
+    return {"items": await db.list_deals_for_mod(status)}
+
+
+@app.post("/mod/deals/{deal_id}/status", tags=["moderation"])
+async def mod_set_deal_status(deal_id: int, body: DealStatusIn,
+                              user: dict = Depends(auth.require_roles("mod", "admin"))):
+    res = await db.set_deal_status(deal_id, body.status)
+    if not res:
+        raise HTTPException(404, "Deal not found")
+    await cache.invalidate()
+    return res
+
+
+@app.get("/mod/reviews", tags=["moderation"])
+async def mod_list_reviews(user: dict = Depends(auth.require_roles("mod", "admin"))):
+    return {"items": await db.list_reviews_for_mod()}
+
+
+@app.post("/mod/reviews/{review_id}/visibility", tags=["moderation"])
+async def mod_review_visibility(review_id: int, body: ReviewVisibilityIn,
+                                user: dict = Depends(auth.require_roles("mod", "admin"))):
+    res = await db.set_review_status(review_id, body.status)
+    if not res:
+        raise HTTPException(404, "Review not found")
+    await cache.invalidate()
+    return res
+
+
+@app.get("/admin/users", tags=["admin"])
+async def admin_list_users(user: dict = Depends(auth.require_roles("admin"))):
+    return {"items": await db.list_users_for_admin()}
+
+
+@app.post("/admin/users/{user_id}/role", tags=["admin"])
+async def admin_set_role(user_id: int, body: RoleIn,
+                         user: dict = Depends(auth.require_roles("admin"))):
+    if user_id == user["id"]:
+        raise HTTPException(400, "Нельзя менять собственную роль: так можно остаться без администратора")
+    res = await db.set_user_role(user_id, body.role)
+    if not res:
+        raise HTTPException(404, "User not found")
+    return res
+
+
+class EventIn(BaseModel):
+    event_type: Literal["view", "click", "upvote", "save"]
+    deal_id: int | None = None
+    venue_id: int | None = None
+    position: int | None = Field(None, ge=0, le=500)
+    score: float | None = None
+
+
+@app.post("/events", status_code=201, tags=["ml"], summary="Log events for learning-to-rank (LTR) training")
+async def track_event(body: EventIn, request: Request,
+                      user: dict | None = Depends(auth.get_optional_user)):
+    ip = client_id(request)
+    if not await cache.rate_limit(f"rl:ev:{ip}", limit=120, window=60):
+        raise HTTPException(429, "Too many events")
+    eid = await db.log_event(
+        user["id"] if user else None, author_key(request),
+        body.event_type, body.deal_id, body.venue_id, body.position, body.score)
+    if eid is None:
+        raise HTTPException(404, "Deal or venue not found")
+    return {"id": eid, "logged": True}
+
+
+@app.get("/admin/events/summary", tags=["ml"], summary="Interaction summary and CTR for ML")
+async def events_summary(limit: int = Query(100, ge=1, le=500),
+                         user: dict = Depends(auth.require_roles("mod", "admin"))):
+    return await db.get_events_summary(limit)
+
+
+@app.get("/admin/benchmark", tags=["system"], summary="Benchmark: PostGIS (GiST) vs Redis")
+async def admin_benchmark(lat: float = 43.2352, lon: float = 76.9094,
+                          radius: int = Query(1000, ge=100, le=5000),
+                          iterations: int = Query(20, ge=5, le=100),
+                          user: dict = Depends(auth.require_roles("admin"))):
+    from scripts.benchmark import run_benchmark
+    return await run_benchmark(lat=lat, lon=lon, radius=radius, iterations=iterations)
+
+
+@app.get("/admin/overview", tags=["admin"], summary="Live backend overview for the admin panel")
+async def admin_overview(user: dict = Depends(auth.require_roles("mod", "admin"))):
+    counts = await db.get_system_overview()
+    events = await db.get_events_summary(20)
+    return {
+        "counts": counts,
+        "ctr": events["ctr"],
+        "events_by_type": events["counts"],
+        "redis": await cache.ping(),
+        "ai": await ai.status(),
+    }
+
+
+class AskIn(BaseModel):
+    query: str = Field(min_length=1, max_length=300)
+    lat: float = Field(43.2352, ge=-90, le=90)
+    lon: float = Field(76.9094, ge=-180, le=180)
+    radius: int = Field(1000, ge=50, le=5000)
+    budget: int = Field(1200, ge=100, le=100000)
+
+
+@app.post("/ai/ask", tags=["ai"], summary="AI chat: food, prices, combos and help, based on real data")
+async def ai_ask(body: AskIn, request: Request):
+    ip = client_id(request)
+    if not await cache.rate_limit(f"rl:ask:{ip}", limit=25, window=60):
+        raise HTTPException(429, "Слишком много запросов к ИИ, подождите минуту")
+    intent = ai.parse_food_query(body.query)
+    deals, _ = await _ranked(body.lat, body.lon, body.radius, None, None, "best", 50)
+    venues = await db.venues_nearby(body.lat, body.lon, body.radius)
+    for v in venues:
+        v["distance_m"] = round(v["distance_m"])
+    menu_hits: list[dict] = []
+    for term in intent["terms"][:5]:
+        hits = await db.search_menu(body.lat, body.lon, body.radius, term, limit=15)
+        menu_hits.extend(hits)
+    return await ai.answer_query(body.query, deals, menu_hits, venues, default_budget=body.budget)
+
+
+@app.get("/combo/suggest", tags=["deals"], summary="Smart combo of the day for a budget")
+async def combo_suggest(
+    lat: float = Lat, lon: float = Lon,
+    budget: int = Query(1200, ge=200, le=50000),
+    radius: int = Query(1000, ge=50, le=5000),
+):
+    deals, _ = await _ranked(lat, lon, radius, None, None, "best", 40)
+    venues = await db.venues_nearby(lat, lon, radius)
+    combo = ai.build_combo(deals, venues, budget=budget)
+    return {"budget": budget, "combo": combo}
+
+
+class SupportIn(BaseModel):
+    message: str = Field(min_length=3, max_length=600)
+    topic: Literal["general", "wrong_price", "business", "bug"] = "general"
+    contact: str | None = Field(None, max_length=120)
+
+
+class SupportResolveIn(BaseModel):
+    reply: str | None = Field(None, max_length=400)
+
+
+@app.post("/support", status_code=201, tags=["support"], summary="Contact support")
+async def submit_support(body: SupportIn, request: Request,
+                         user: dict | None = Depends(auth.get_optional_user)):
+    ip = client_id(request)
+    if not await cache.rate_limit(f"rl:sup:{ip}", limit=5, window=60):
+        raise HTTPException(429, "Слишком много обращений, подождите минуту")
+    if has_profanity(body.message):
+        raise HTTPException(400, "Сообщение содержит недопустимые слова")
+    return await db.create_support_ticket(
+        user["id"] if user else None, author_key(request),
+        body.contact.strip() if body.contact else None,
+        body.topic, body.message.strip())
+
+
+@app.get("/mod/support", tags=["moderation"], summary="Support ticket queue")
+async def mod_list_support(user: dict = Depends(auth.require_roles("mod", "admin"))):
+    return {"items": await db.list_support_tickets()}
+
+
+@app.post("/mod/support/{ticket_id}/resolve", tags=["moderation"], summary="Resolve a support ticket")
+async def mod_resolve_support(ticket_id: int, body: SupportResolveIn,
+                              user: dict = Depends(auth.require_roles("mod", "admin"))):
+    res = await db.resolve_support_ticket(ticket_id, body.reply.strip() if body.reply else None)
+    if not res:
+        raise HTTPException(404, "Ticket not found")
+    return res
 
 
 @app.get("/", include_in_schema=False)

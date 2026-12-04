@@ -1,13 +1,31 @@
 {
   "info": {
-    "name": "Tiimdi v0.7",
+    "name": "Tiimdi v0.23",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run top-to-bottom (Collection Runner). Default point: Almaty."
+    "description": "Run top-to-bottom (Collection Runner). Default point: Almaty. Request 0 logs in as the demo admin (needs DEMO_ACCOUNTS=1) and saves the token: the other requests send it as a Bearer token."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "variable": [
     {
       "key": "base_url",
       "value": "http://localhost:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "venue_id",
+      "value": ""
     },
     {
       "key": "lat",
@@ -23,6 +41,49 @@
     }
   ],
   "item": [
+    {
+      "name": "0. Login (demo admin, JWT)",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/auth/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"admin\",\n  \"password\": \"Admin123!\"\n}"
+        },
+        "description": "The demo admin exists only with DEMO_ACCOUNTS=1. On a server, use your own administrator (ADMIN_USERNAME / ADMIN_PASSWORD)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('role admin', () => pm.expect(pm.response.json().user.role).to.eql('admin'));",
+              "pm.collectionVariables.set('token', pm.response.json().access_token);"
+            ]
+          }
+        }
+      ]
+    },
     {
       "name": "1. Health",
       "request": {
@@ -319,7 +380,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"venue_id\": 3,\n  \"title\": \"Демо-акция: кофе за 300\",\n  \"price\": 300,\n  \"old_price\": 700,\n  \"description\": \"Только сегодня\"\n}"
+          "raw": "{\n  \"venue_id\": 16,\n  \"title\": \"Демо-акция: кофе за 300\",\n  \"price\": 300,\n  \"old_price\": 700,\n  \"description\": \"Только сегодня\"\n}"
         }
       },
       "event": [
@@ -433,7 +494,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"venue_id\": 3,\n  \"title\": \"Плохая акция\",\n  \"price\": 900,\n  \"old_price\": 100\n}"
+          "raw": "{\n  \"venue_id\": 16,\n  \"title\": \"Плохая акция\",\n  \"price\": 900,\n  \"old_price\": 100\n}"
         }
       },
       "event": [
@@ -514,7 +575,8 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('201', () => pm.response.to.have.status(201));"
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('venue_id', pm.response.json().id);"
             ]
           }
         }
@@ -612,13 +674,13 @@
           }
         ],
         "url": {
-          "raw": "{{base_url}}/venues/3/menu",
+          "raw": "{{base_url}}/venues/{{venue_id}}/menu",
           "host": [
             "{{base_url}}"
           ],
           "path": [
             "venues",
-            "3",
+            "{{venue_id}}",
             "menu"
           ]
         },
@@ -646,13 +708,13 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{base_url}}/venues/3/menu",
+          "raw": "{{base_url}}/venues/{{venue_id}}/menu",
           "host": [
             "{{base_url}}"
           ],
           "path": [
             "venues",
-            "3",
+            "{{venue_id}}",
             "menu"
           ]
         }
@@ -691,7 +753,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"venue_id\": 3,\n  \"title\": \"Акция из прошлого\",\n  \"price\": 300,\n  \"ends_at\": \"2020-01-01T00:00:00Z\"\n}"
+          "raw": "{\n  \"venue_id\": 16,\n  \"title\": \"Акция из прошлого\",\n  \"price\": 300,\n  \"ends_at\": \"2020-01-01T00:00:00Z\"\n}"
         }
       },
       "event": [
@@ -731,7 +793,7 @@
             }
           ]
         },
-        "description": "In Body → file, choose a menu photo (JPEG/PNG/WebP, up to 5 MB). Without a file the response is 422, which is expected."
+        "description": "In Body → file, choose a menu photo (JPEG/PNG/WebP, up to 5 MB). Without a file the response is 422, which is expected. Needs a business, moderator or admin token (request 0)."
       },
       "event": [
         {

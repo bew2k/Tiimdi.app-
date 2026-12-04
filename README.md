@@ -1,16 +1,20 @@
-# Tiimdi.app
+# Tiimdi.app (v0.23)
 
 Geo-aggregator of food deals in Almaty: shows nearby venue promotions on a map, ranks them by "value",
 and lets venues add their own deals (cold-start solution). Portfolio project, showcase version.
 
-**Stack:** Python 3.12 · FastAPI · asyncpg (raw SQL) · PostgreSQL 16 + PostGIS · Redis · Docker Compose · Postman · MapLibre GL (vector map, 3D buildings, OpenFreeMap tiles)
+**Stack:** Python 3.12 · FastAPI · asyncpg (raw SQL) · PostgreSQL 16 + PostGIS · Redis 7 · PyJWT + bcrypt · Docker Compose · Postman · MapLibre GL (vector map, 3D buildings, OpenFreeMap tiles)
 
 **Highlights**
 - PostGIS radius search (`ST_DWithin` on a GiST index), ranking formula `0.35·discount + 0.25·cheapness + 0.25·proximity + 0.15·upvotes`
+- JWT auth (bcrypt) and role-based access control: `user`, `business`, `mod`, `admin`; business / moderator / admin dashboards with a moderation workflow
+- Secure-by-default setup: demo accounts off, per-install JWT secret, token revocation, demo staff accounts blocked on the public tunnel (see [Accounts and security](#accounts-and-security-v023))
 - Redis: versioned response cache, rate limits, one upvote per client per day
-- AI layer behind a provider interface (mock / OpenAI-compatible), circuit breaker, daily quota, fallback provider, Pydantic validation of model output; the AI never chooses deals, it only explains the ranked result and reads menu photos
+- AI layer behind a provider interface (mock / OpenAI-compatible), circuit breaker, daily quota, fallback provider, Pydantic validation of model output; the AI never chooses deals, it only explains the ranked result, reads menu photos and answers chat questions from real data
+- Deal formats `regular`, `surprise_box`, `happy_hour`; dish search across venue menus; "combo for my budget" builder
+- Interaction events (impressions, clicks, saves, upvotes) logged for future learning-to-rank; PostGIS vs Redis benchmark endpoint
 - Single-file frontend: fuzzy search (typos, synonyms, wrong keyboard layout), ru / kk / en, accessibility settings, reviews, saved deals
-- Unit tests for ranking, breaker/quota and AI failure scenarios
+- 61 unit and API tests, no network or keys needed
 
 ## Screenshots
 
@@ -28,27 +32,79 @@ API documentation (Swagger):
 
 ![API docs](docs/screenshots/api-docs.png)
 
-**Showcase version:** the real venue dataset, photos and one-click launchers are intentionally not included, so the repo is for reading, not a turnkey demo. Fill `data/*.csv` with your own data to run it: `docker compose up --build`, then http://localhost:8000 (Swagger: `/docs`).
+**Showcase version:** the real venue dataset, photos and one-click launchers are intentionally not included, so the repo is for reading, not a turnkey demo. `data/*.csv` contain only header rows: fill them with your own data (see `data/README.txt`).
 
 **Authors:** Bek Kadyrbekov ([@Bew2k](https://github.com/Bew2k)) and Zholdas Bekassyl ([@bekassyl08](https://github.com/bekassyl08)).
 **License:** [PolyForm Noncommercial 1.0.0](LICENSE). Viewing and noncommercial use are allowed; commercial use requires the authors' written permission.
+The bundled MapLibre GL JS (`static/vendor/maplibre/`) is under its own BSD-3-Clause license, see `static/vendor/maplibre/LICENSE.txt`.
+
+## Run
+
+```bash
+docker compose up --build
+```
+
+- App: http://localhost:8000 · Swagger: http://localhost:8000/docs. The map needs internet access in the browser (OpenFreeMap tiles).
+- On first start the tables are created and seeded from `data/*.csv`. With the header-only files the map is empty until you add venues
+  (via CSV, or through the API with a `business` / `admin` account).
+- Reset the database: `docker compose down -v && docker compose up --build`.
+- PostgreSQL and Redis ports are not published; the API reaches them over the internal Docker network.
+  Look into the DB: `docker compose exec db psql -U tiimdi -d tiimdi`.
+- Real AI instead of the mock: `cp .env.example .env`, uncomment one provider block, then `docker compose up -d`.
+
+Without Docker you need PostgreSQL with PostGIS and Redis, then:
+```bash
+cp .env.example .env   # adjust DATABASE_URL / REDIS_URL
+pip install -r requirements.txt
+export $(grep -v '^#' .env | xargs) && uvicorn app.main:app --reload
+```
+
+## Accounts and security (v0.23)
+
+- **Roles.** Registration creates a `user`. The `business` role is granted by a moderator after a venue application
+  (`POST /business-requests`); `mod` and `admin` are assigned by an admin, and an admin cannot change their own role.
+  A business account can add deals and menus only for its own venue, and its deals go to moderation first.
+  Unpublished deals are visible only to their author, the venue owner and staff. `/menu/extract` (spends AI quota) needs business/mod/admin.
+- **Demo-account mode (`DEMO_ACCOUNTS`).** Off by default, both in the code and in `docker-compose.yml`. With `DEMO_ACCOUNTS=1` in `.env`
+  (local machine only) the login dialog shows quick-login buttons for `student`, `business`, `moderator` and `admin`;
+  their public passwords live in one place, `app/auth.py`. With `DEMO_ACCOUNTS=0` any account that still has its demo password
+  is locked and its existing tokens stop working.
+- **Tunnel guard.** The optional phone link (`docker compose --profile phone up -d`, a free `trycloudflare.com` address)
+  never lets the demo moderator or demo admin in: requests that arrive through Cloudflare carry `CF-Connecting-IP` / `CF-Ray`
+  headers, which Cloudflare sets itself, so login and API calls with those accounts are refused there. Demo student and business still work.
+- **JWT secret per install.** If `JWT_SECRET` is not set, a random secret is generated on first start and stored in the DB
+  (table `app_secrets`), so every installation signs tokens with its own key. The old hard-coded default from earlier versions is ignored.
+  After upgrading to v0.23 everyone has to log in once more.
+- **Token revocation.** `users.tokens_valid_after` invalidates tokens issued before an account was locked or taken over.
+- **Real administrator.** Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` (at least 10 characters) in `.env`; the account is created on startup.
+  If the login belongs to a locked demo account it is taken over with the new password; an existing account of a stranger is never promoted.
+- **Network defaults.** `TRUST_PROXY=0` (X-Forwarded-For is ignored unless you run behind a proxy) and CORS allows only
+  `http://localhost:8000` by default.
 
 ## API endpoints
 
 | Method | URL | Description |
 |---|---|---|
-| GET | `/deals/nearby?lat&lon&radius&category&max_price&sort&limit` | Deals within a radius (PostGIS `ST_DWithin`); sort = best / price / distance / discount |
+| GET | `/deals/nearby?lat&lon&radius&category&max_price&deal_type&sort&limit` | Deals within a radius (PostGIS `ST_DWithin`); sort = best / price / distance / discount |
 | GET | `/deals/trending?lat&lon` | "Trending nearby": top deals by value score |
 | GET | `/recommend?lat&lon&budget&ai=true` | "What to get for my budget" advice: rule-based, or an AI explanation with `ai=true` (`advice_source` = `ai` or `rules`) |
-| GET | `/deals/{id}` · `/venues/nearby` | Deal details · venues within a radius |
-| POST | `/venues` | Register a venue |
-| POST | `/deals` | Venue adds a deal (10/min per client, Redis) |
-| POST | `/deals/{id}/upvote` | Confirm a price (once per day per client, Redis) |
-| POST | `/menu/extract` | Menu photo to item list (stores nothing; 5 requests/min, up to 5 MB) |
-| POST/GET | `/venues/{id}/menu` | Save / get a venue menu |
-| GET/POST | `/venues/{id}/reviews` | Venue reviews (rating 1-5, 5/min limit, profanity filter) |
+| GET | `/deals/{id}` · `/venues/nearby` | Deal details (unpublished ones only for author, owner and staff) · venues within a radius |
+| GET | `/menu/search?q&lat&lon` | Dish search in the menus of nearby venues |
+| POST | `/auth/register` · `/auth/login` · GET `/auth/me` | Registration, login (JWT, bcrypt), profile and points |
+| GET | `/auth/demo-accounts` | Quick-login buttons (only with `DEMO_ACCOUNTS=1`) |
+| POST | `/venues` | Register a venue (business / mod / admin) |
+| POST | `/deals` | Add a deal (business: own venue only, goes to moderation; 10/min limit) |
+| POST | `/deals/{id}/upvote` | Confirm a price (once per account; without login once per day per client) |
+| POST | `/menu/extract` | Menu photo to item list (business / mod / admin; stores nothing; 5 requests/min, up to 5 MB) |
+| POST/GET | `/venues/{id}/menu` | Save (owner / mod / admin) / get a venue menu |
+| GET/POST | `/venues/{id}/reviews` · POST `/reviews/{id}/report` | Venue reviews (rating 1-5, 5/min limit, profanity filter) · report a review |
 | POST | `/business-requests` | Venue verification request (3/hour limit) |
-| GET | `/health` · `/ai/status` | API, Redis and AI status (provider, failures, daily usage) |
+| GET/POST/DELETE | `/favorites` · `/favorites/{id}` | Saved deals on the server |
+| POST | `/ai/ask` · GET `/combo/suggest` | AI chat over real data · combo for a budget |
+| POST | `/support` | Support ticket |
+| POST | `/events` | Interaction events for learning-to-rank |
+| — | `/business/*` · `/mod/*` · `/admin/*` | Business analytics · moderation (applications, deals, reviews, tickets) · roles, overview, CTR, benchmark |
+| GET | `/health` · `/ai/status` | API, Redis, AI and demo-mode status |
 
 Interactive docs: `/docs` (Swagger UI).
 
@@ -62,7 +118,7 @@ Interactive docs: `/docs` (Swagger UI).
 
 ## AI and what happens when it is unavailable
 
-The AI does **not** choose deals: selection and sorting are done by the formula in `app/ranking.py`. The AI only explains the ready top-3 (`/recommend?ai=true`) and reads menu photos (`/menu/extract`). Model output is treated as untrusted: it is validated against a schema (Pydantic), junk items are dropped, and deal titles are marked as data, not instructions, in the prompt.
+The AI does **not** choose deals: selection and sorting are done by the formula in `app/ranking.py`. The AI only explains the ready top-3 (`/recommend?ai=true`), reads menu photos (`/menu/extract`) and phrases chat answers (`/ai/ask`) from deals and menus that PostGIS already found; without an AI provider the chat answers with a built-in rule-based assistant. Model output is treated as untrusted: it is validated against a schema (Pydantic), junk items are dropped, and deal titles are marked as data, not instructions, in the prompt.
 
 Configuration: `AI_PROVIDER=mock` (default, no keys needed) or `openai_compat` (Gemini, OpenRouter, Groq, Ollama, ...). See `.env.example`. Connectivity check: `docker compose exec api python -m app.ai [photo.jpg]`.
 
@@ -81,41 +137,54 @@ Configuration: `AI_PROVIDER=mock` (default, no keys needed) or `openai_compat` (
 ```bash
 docker compose exec api python -m unittest discover -s tests -v
 ```
-`tests/test_ranking.py`, `test_guard.py`, `test_ai.py`, `test_profanity.py` cover the ranking formula, the circuit breaker, the daily quota, all AI failure scenarios (no network, no keys needed) and the review filter.
-Postman: import `postman/tiimdi.postman_collection.json`, then Collection Runner → Run (`base_url` = `http://localhost:8000`; request #19 with a photo is run manually).
+61 tests, no network or keys needed: `test_ranking.py` (formula), `test_guard.py` (circuit breaker, daily quota),
+`test_ai.py` (all AI failure scenarios, chat query parsing), `test_profanity.py` (review filter), `test_api.py`
+(JWT, roles, moderation, demo mode, tunnel guard, token revocation; the DB and Redis are replaced with in-memory fakes).
+
+Postman: import `postman/tiimdi.postman_collection.json`, then Collection Runner → Run (`base_url` = `http://localhost:8000`).
+Request #0 logs in as the demo admin and saves the token for the rest, so it needs `DEMO_ACCOUNTS=1` (or put your own admin into it);
+request #19 with a photo is run manually.
+
+Performance: `docker compose exec api python scripts/benchmark.py` (or `GET /admin/benchmark` as admin) compares PostGIS + ranking with Redis cache hits and checks that the GiST index is used.
 
 ## Interface
 
-- Tabs: Map, Nearby (cards), Saved (finished deals turn grey and disappear after 3 days), Studio (venue roles only), Settings (profile, levels, achievements).
+- Tabs: Map, Nearby (cards), Saved (finished deals turn grey and disappear after 3 days), Dashboard (business / moderator / admin only), Profile (levels, achievements, settings).
 - Venue page with tabs: Deals, Menu, Reviews, Contacts; reviews can be left by users.
 - Search with autocorrection: typos, synonyms, wrong keyboard layout.
+- AI assistant chat with deal, dish and combo suggestions and a support form.
 - Settings: language (Russian, Kazakh, English), text size, inverted colors, grayscale mode, reduced motion, light/dark/auto theme.
 - Map: flat from afar, 3D buildings on zoom; bounded to Almaty and its surroundings.
-- First launch: role selection (student / school student / user / venue); moderator and admin roles cannot be selected. The `?debug` URL parameter enables role switching for development.
 - Product decisions and roles: `docs/PRODUCT.md`.
 
 ## Structure
 
 ```
-app/        main.py (API) · ai.py (AI providers) · guard.py (circuit breaker, daily quota) · cache.py (Redis)
-            db.py (PostGIS, CSV seeding) · ranking.py (formula) · config.py · schema.sql
-static/     index.html (the whole frontend in one file)
-data/       venues.csv, deals.csv, menu.csv (headers only)      tests/   unittest      postman/   request collection
+app/        main.py (API) · auth.py (JWT, RBAC, demo accounts) · ai.py (AI providers, chat) · guard.py (circuit breaker, daily quota)
+            cache.py (Redis) · db.py (PostGIS, CSV seeding) · ranking.py (formula) · config.py · schema.sql
+static/     index.html (the whole frontend in one file) · vendor/maplibre (map library)
+data/       venues.csv, deals.csv, menu.csv (headers only)      scripts/   benchmark.py
+tests/      unittest      postman/   request collection      docs/   PRODUCT.md, ROADMAP.md
 ```
 
-## Security and limitations
+## Known limitations
 
-DB credentials in `docker-compose.yml` and CORS `*` are meant for local development and must be changed before any public deployment.
-
-- Most of the UI is in three languages; the studio (venue dashboard) and some dialogs are Russian only.
+- Most of the UI is in three languages; the dashboards and some dialogs are Russian only.
 - Venue photos: the `venues.photo_url` column exists, uploading is not implemented yet (a colored cover with an icon is shown without a photo).
-- **Login and roles exist only in the UI:** role and points are stored in the browser's `localStorage`, and `POST /deals`, `/venues`, `/venues/{id}/menu` are open to everyone on the server. Server-side auth (JWT, roles) is the next step.
-- Points are calculated by the browser, not the server, so they reset when the device changes.
-- A venue menu is shown on the venue page but does not affect ranking.
-- The DB schema uses `CREATE IF NOT EXISTS` without migrations: after table changes, run `docker compose down -v` (until Alembic is added).
-- If Redis is unavailable, the "1 upvote per day" limit does not apply.
+- Guests (not logged in) can still upvote and leave reviews: repeats are limited per device/IP, which stops accidents, not deliberate abuse.
+- The DB schema uses `CREATE IF NOT EXISTS` and `ALTER ... ADD COLUMN IF NOT EXISTS`, no migrations (Alembic) yet.
+- If Redis is unavailable, rate limits and the guest "1 upvote per day" rule do not apply.
+- Port 8000 is published on all network interfaces, so the app is reachable from the local network: do not run it with `DEMO_ACCOUNTS=1` on untrusted Wi-Fi.
 - Local Ollama on CPU is slow: set `AI_TIMEOUT=180` and `AI_TEXT_TIMEOUT=30`.
+
+## Before deploying to a server
+
+- `.env`: keep `DEMO_ACCOUNTS=0`, set your own `ADMIN_USERNAME` / `ADMIN_PASSWORD`, optionally your own `JWT_SECRET` (32+ characters).
+- `CORS_ORIGINS` = your site's address.
+- Change the DB password in `docker-compose.yml`, do not publish the DB and Redis ports.
+- Put an HTTPS reverse proxy (Caddy / nginx) in front and set `TRUST_PROXY=1` (only behind a proxy).
+- AI keys go only into `.env`, never into Git.
 
 ## Roadmap
 
-JWT auth and roles, moderation (the `status` field in `deals` already exists), server-side reputation (Redis sorted set), subscriptions, ML ranking, CI, deployment.
+ML ranking trained on the logged events, a campus pilot, a Telegram bot, PWA, surprise-box reservations, CI. Details: [`docs/ROADMAP.md`](docs/ROADMAP.md).

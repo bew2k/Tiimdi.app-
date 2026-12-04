@@ -7,6 +7,7 @@ RUN useradd --create-home --uid 10001 app
 COPY app ./app
 COPY static ./static
 COPY data ./data
+COPY scripts ./scripts
 COPY tests ./tests
 USER app
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

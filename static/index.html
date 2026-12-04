@@ -72,7 +72,36 @@
   .panel input:focus, .panel select:focus, dialog input:focus, dialog select:focus { outline-color:var(--violet2); }
 
   .fabs { position:absolute; z-index:500; right:12px; bottom:76px; display:grid; gap:10px; justify-items:end; }
-  .fab { width:54px; height:54px; border-radius:50%; border:0; background:var(--surface); box-shadow:var(--sh); font-size:26px; cursor:pointer; display:grid; place-items:center; padding:0; }
+  .fab { width:54px; height:54px; border-radius:50%; border:0; background:var(--surface); box-shadow:var(--sh); font-size:24px; cursor:pointer; display:grid; place-items:center; padding:0; }
+  .fab.ai { width:auto; padding:0 16px; border-radius:999px; font:800 13px var(--font); color:#fff; background:linear-gradient(135deg,#7c4dff,#6a3dff 60%,#ff6b00); box-shadow:0 8px 22px rgba(106,61,255,.42); gap:6px; display:flex; align-items:center; }
+  .fab.combo { width:auto; padding:0 14px; border-radius:999px; font:700 12px var(--font); color:var(--ink); background:var(--surface); height:42px; }
+  .ai-drawer { position:absolute; inset:0; z-index:1600; background:var(--bg); display:flex; flex-direction:column; transform:translateY(102%); transition:transform .26s cubic-bezier(.2,.8,.2,1); }
+  .ai-drawer.on { transform:none; }
+  .ai-head { display:flex; align-items:center; gap:10px; padding:calc(14px + env(safe-area-inset-top)) 14px 12px; background:var(--surface); border-bottom:1px solid var(--line); }
+  .ai-head h3 { margin:0; font:800 17px var(--font); flex:1; }
+  .ai-tabs { display:flex; gap:6px; padding:10px 14px 0; }
+  .ai-tabs .btn { flex:1; min-height:36px; padding:8px; }
+  .ai-msgs { flex:1; min-height:0; overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:90%; padding:11px 13px; border-radius:18px; font:500 13.5px/1.45 var(--font); white-space:pre-line; }
+  .msg.bot { align-self:flex-start; background:var(--surface); border:1px solid var(--line); border-bottom-left-radius:6px; box-shadow:var(--sh2); }
+  .msg.usr { align-self:flex-end; background:var(--violet); color:#fff; border-bottom-right-radius:6px; }
+  .ai-cards { display:grid; gap:6px; margin-top:8px; }
+  .ai-card { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:8px 10px; cursor:pointer; text-align:left; color:var(--ink); width:100%; }
+  .ai-card b { font:700 13px var(--font); display:block; }
+  .ai-card small { font:500 11.5px var(--font); color:var(--mut); }
+  .ai-card span { font:800 14px var(--font); color:var(--orange); white-space:nowrap; }
+  .ai-qchips { display:flex; gap:6px; overflow-x:auto; padding:6px 14px; scrollbar-width:none; }
+  .ai-qchips::-webkit-scrollbar { display:none; }
+  .ai-bar { display:flex; gap:8px; padding:10px 14px calc(12px + env(safe-area-inset-bottom)); background:var(--surface); border-top:1px solid var(--line); }
+  .ai-bar input { flex:1; min-width:0; border:0; border-radius:14px; background:var(--soft); color:var(--ink); padding:11px 13px; font:500 14px var(--font); outline:0; }
+  .savings { display:inline-block; margin-top:6px; font:700 11px var(--font); color:#0b7a4f; background:#e4f8ee; border-radius:8px; padding:3px 7px; }
+  html.dark .savings { color:#6fe3b2; background:#10372b; }
+  .demo-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px; }
+  .comp-tbl { width:100%; border-collapse:collapse; font-size:11.5px; margin-top:8px; }
+  .comp-tbl th, .comp-tbl td { border-bottom:1px solid var(--line); padding:7px 5px; text-align:left; vertical-align:top; }
+  .comp-tbl th { color:var(--mut); font-weight:700; }
+  .comp-tbl tr.me-row { background:var(--lav); font-weight:700; }
+  @keyframes pulseRing { 0% { box-shadow:0 0 0 0 rgba(59,130,246,.45), 0 3px 8px rgba(0,0,0,.15); } 70% { box-shadow:0 0 0 14px rgba(59,130,246,0), 0 3px 8px rgba(0,0,0,.15); } 100% { box-shadow:0 0 0 0 rgba(59,130,246,0), 0 3px 8px rgba(0,0,0,.15); } }
   .sheet { position:absolute; z-index:600; left:0; right:0; bottom:0; height:calc(100% - 84px); display:flex; flex-direction:column; background:var(--surface); border-radius:24px 24px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.14); transition:transform .26s cubic-bezier(.2,.8,.2,1); will-change:transform; }
   .sheet[data-s=peek] { transform:translateY(calc(100% - 176px)); }
   .sheet[data-s=half] { transform:translateY(46%); }
@@ -113,11 +142,19 @@
   .pin .dot { width:16px; height:16px; border-radius:50%; background:#fff; border:5px solid #1a73e8; box-sizing:border-box; box-shadow:0 1px 4px rgba(0,0,0,.4); }
   .pin.quiet .dot { border-color:#1a73e8; }
   .pin.deal .dot { border-color:#ff6b00; }
+  .pin.box .dot { border-color:#6a3dff; }
+  .pin.hh .dot { border-color:#f59e0b; }
   .pin.top1 .dot { width:22px; height:22px; margin:-3px; border-color:#ff6b00; background:#fff; }
   .pin .lbl { position:absolute; left:100%; top:50%; transform:translateY(-50%); margin-left:6px; white-space:nowrap; font:600 13px var(--font); color:#1b1b2f; text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 0 3px #fff; pointer-events:none; }
   .pin .lbl small { display:block; color:#e85a00; font:700 12px var(--font); }
   .pin .lbl.hide { display:none; }
-  .me { width:20px; height:20px; border-radius:50%; background:#3b82f6; border:3px solid #fff; box-shadow:0 0 0 8px rgba(59,130,246,.2), 0 3px 8px rgba(0,0,0,.15); }
+  .dtype { display:inline-flex; align-items:center; gap:4px; font:800 11px var(--font); border-radius:8px; padding:3px 8px; margin-bottom:6px; }
+  .dtype.box { background:#f0ebff; color:#5a2df0; }
+  .dtype.hh { background:#fff4db; color:#b45309; }
+  html.dark .dtype.box { background:#2e2559; color:#c8b8ff; }
+  html.dark .dtype.hh { background:#3d2a0d; color:#fcd34d; }
+  .dishhit { margin-top:6px; font:600 12px/1.3 var(--font); color:var(--violet); background:var(--lav); border-radius:10px; padding:5px 8px; }
+  .me { width:20px; height:20px; border-radius:50%; background:#3b82f6; border:3px solid #fff; animation:pulseRing 2.2s infinite; }
 
   /* ---------- карточки (сверху обложка) ---------- */
   .stack { display:grid; gap:16px; padding-top:6px; }
@@ -340,11 +377,12 @@
             <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input id="q" type="search" data-ip="search_ph" autocomplete="off" autocorrect="on" autocapitalize="off" spellcheck="true" enterkeyhint="search" inputmode="search" lang="ru">
           </label>
+          <button class="iconbtn" id="accBtn" type="button" aria-label="Вход и кабинет" title="Кабинет / Вход">🔑</button>
           <button class="iconbtn" id="tune" type="button" aria-label="Фильтры"><svg class="line" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="dot"></span></button>
         </div>
+        <div class="chips" id="chips"></div>
         <div class="hint" id="hint" hidden></div>
         <div class="panel" id="panel">
-          <div class="chips" id="chips"></div>
           <label><span data-i="radius"></span><input type="number" id="radius" value="800" min="100" max="5000" step="100"></label>
           <label><span data-i="budget"></span><input type="number" id="budget" value="1200" min="100" step="100"></label>
           <label><span data-i="sort"></span><select id="sort"></select></label>
@@ -352,7 +390,11 @@
           <button type="button" class="btn ghost" id="reset" style="grid-column:1/-1" data-i="reset"></button>
         </div>
       </div>
-      <div class="fabs"><button class="fab" id="geo" type="button" aria-label="Где я?">📍</button></div>
+      <div class="fabs">
+        <button class="fab combo" id="comboBtn" type="button" aria-label="Подобрать обед">🎲 Обед</button>
+        <button class="fab ai" id="aiOpen" type="button" aria-label="ИИ-помощник и поддержка">✨ ИИ</button>
+        <button class="fab" id="geo" type="button" aria-label="Где я?">📍</button>
+      </div>
       <div class="sheet" id="sheet" data-s="peek">
         <div id="shandle" role="button" tabindex="0" aria-label="Список рядом"><i></i><div class="row1"><b id="sTitle">…</b><em id="sSub"></em></div></div>
         <div class="sbody" id="sbody">
@@ -401,8 +443,13 @@
         <div class="row"><span data-i="s_gray"></span><button class="sw" id="swGray" role="switch" aria-checked="false"></button></div>
         <div class="row"><span data-i="s_still"></span><button class="sw" id="swStill" role="switch" aria-checked="false"></button></div>
       </div>
-      <div class="menu-list"><div class="menu-item" id="setReset"><span data-i="s_reset"></span></div></div>
-      <p class="credit">Карта: OpenFreeMap · © OpenMapTiles · данные © участники OpenStreetMap</p>
+      <div class="menu-list">
+        <div class="menu-item" id="setAuth"><span>Вход в кабинет / Смена роли</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+        <div class="menu-item" id="setAI"><span>✨ ИИ-помощник и Поддержка</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+        <div class="menu-item" id="compBtn"><span>🏆 Конкуренты и о проекте (для диплома)</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+        <div class="menu-item" id="setReset"><span data-i="s_reset"></span></div>
+      </div>
+      <p class="credit" id="verCredit">Tiimdi v0.22 · Карта: OpenFreeMap · © OpenStreetMap</p>
     </div>
   </section>
 
@@ -423,7 +470,11 @@
         </div>
       </div>
       <div id="myDealsBox" hidden><div class="sec" data-i="my_deals"></div><div class="plist" id="myDeals"></div></div>
-      <div class="menu-list"><div class="menu-item" id="editProfile"><span data-i="edit_profile"></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div></div>
+      <div class="menu-list">
+        <div class="menu-item" id="authBtn"><span id="authBtnTxt">Войти / Регистрация</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+        <div class="menu-item" id="bizReqBtn" hidden><span>Подать заявку заведения</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+        <div class="menu-item" id="editProfile"><span data-i="edit_profile"></span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+      </div>
     </div>
   </section>
 
@@ -439,8 +490,54 @@
   <!-- КАРТОЧКА ЗАВЕДЕНИЯ -->
   <div id="place" aria-hidden="true"></div>
 
+  <!-- ИИ-ЧАТ И ПОДДЕРЖКА -->
+  <div class="ai-drawer" id="aiDrawer" aria-hidden="true">
+    <div class="ai-head">
+      <button class="btn" id="aiClose" type="button" style="min-height:38px;padding:6px 12px">←</button>
+      <h3>✨ Tiimdi AI</h3>
+      <button class="btn" id="aiSupToggle" type="button" style="min-height:36px;padding:6px 10px">🛟 Поддержка</button>
+    </div>
+    <div id="aiChatPane" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="ai-qchips" id="aiQChips">
+        <button class="chip" data-ask="Хочу донер рядом">🌯 Хочу донер</button>
+        <button class="chip" data-ask="Что поесть до 1000 тг?">💸 До 1000 ₸</button>
+        <button class="chip" data-ask="Собери мне комбо обед за 1200 тг">🎲 Комбо обед</button>
+        <button class="chip" data-ask="Где есть лагман?">🍜 Хочу лагман</button>
+        <button class="chip" data-ask="Покажи сюрприз-боксы">🎁 Сюрприз-боксы</button>
+      </div>
+      <div class="ai-msgs" id="aiMsgs">
+        <div class="msg bot">Привет! Я встроенный ИИ Tiimdi. Спроси меня про любое блюдо («хочу донер», «кофе до 900 тг», «собери обед»), и я найду реальные варианты рядом с ценами.</div>
+      </div>
+      <form class="ai-bar" id="aiForm">
+        <input id="aiInput" placeholder="Напр.: хочу донер или обед до 1200 тг" maxlength="280" autocomplete="off">
+        <button class="btn pri" type="submit">→</button>
+      </form>
+    </div>
+    <form id="supPane" hidden style="padding:16px;display:grid;gap:12px;overflow-y:auto">
+      <h3 style="margin:0;font:800 19px var(--font)">🛟 Поддержка Tiimdi</h3>
+      <p style="margin:0;color:var(--mut);font-size:13px">Сообщите об ошибке, неактуальной цене или отправьте вопрос модератору.</p>
+      <label style="display:flex;flex-direction:column;gap:5px;font:600 12px var(--font);color:var(--mut)">Тема
+        <select id="supTopic" style="font:600 14px var(--font);padding:10px 12px;border:0;border-radius:12px;background:var(--soft);color:var(--ink)">
+          <option value="general">Общий вопрос</option>
+          <option value="wrong_price">Неверная цена / акция</option>
+          <option value="business">Сотрудничество с заведением</option>
+          <option value="bug">Ошибка в приложении</option>
+        </select>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:5px;font:600 12px var(--font);color:var(--mut)">Контакт (Telegram / телефон)
+        <input id="supContact" maxlength="120" placeholder="@username или +7..." style="font:600 14px var(--font);padding:10px 12px;border:0;border-radius:12px;background:var(--soft);color:var(--ink)">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:5px;font:600 12px var(--font);color:var(--mut)">Сообщение
+        <textarea id="supMsg" required minlength="3" maxlength="600" placeholder="Опишите проблему или вопрос..." style="min-height:110px;font:500 14px var(--font);padding:10px 12px;border:0;border-radius:12px;background:var(--soft);color:var(--ink)"></textarea>
+      </label>
+      <div class="err" id="supErr"></div>
+      <div class="btns"><button type="submit" class="btn pri" style="flex:1">Отправить</button><button type="button" class="btn" id="supBack">Назад в чат</button></div>
+    </form>
+  </div>
+
   <nav id="nav">
     <button data-v="map" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-i="nav_map"></span></button>
+    <button data-v="feed"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i="nav_feed"></span></button>
     <button data-v="saved"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg><span data-i="nav_saved"></span></button>
     <button data-v="cab" id="navCab" hidden><svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span data-i="nav_cab"></span></button>
     <button data-v="settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i="nav_settings"></span></button>
@@ -451,9 +548,11 @@
   <form method="dialog" id="form">
     <h3>Добавить акцию</h3>
     <label>Заведение <select id="f_venue" required></select></label>
+    <label>Формат акции <select id="f_type"><option value="regular">Обычная скидка / комбо</option><option value="surprise_box">🎁 Набор-сюрприз (50%+)</option><option value="happy_hour">⏰ Счастливые часы</option></select></label>
     <label>Название акции <input id="f_title" required minlength="3" placeholder="Комбо-обед"></label>
     <label>Цена, ₸ <input id="f_price" type="number" required min="0"></label>
     <label>Старая цена, ₸ <input id="f_old" type="number" min="0"></label>
+    <label>Длительность (часов, необяз.) <input id="f_hours" type="number" min="1" max="168" placeholder="Напр. 3"></label>
     <div class="btns"><button type="submit" class="btn pri">Опубликовать</button><button type="button" class="btn" id="cancel">Отмена</button></div>
     <div class="err" id="f_err"></div>
   </form>
@@ -481,11 +580,66 @@
     </div>
     <label>Имя <input id="p_name" maxlength="30" required></label>
     <label>Статус <input id="p_status" maxlength="60" placeholder="Например: люблю кофе до 800 ₸"></label>
-    <label id="p_rolewrap" hidden>Роль (режим разработчика)
-      <select id="p_role"><option value="admin">Админ</option><option value="mod">Модератор</option><option value="business">Бизнес</option><option value="user">Пользователь</option><option value="legend">Legend</option></select>
-    </label>
     <div class="btns"><button type="submit" class="btn pri">Сохранить</button><button type="button" class="btn" id="p_cancel">Отмена</button></div>
     <div class="err" id="p_err"></div>
+  </form>
+</dialog>
+
+<dialog id="adlg">
+  <form method="dialog" id="aform">
+    <h3 id="a_title">Вход в Tiimdi</h3>
+    <div class="seg2" id="aMode">
+      <button type="button" class="btn on" data-amode="login">Вход</button>
+      <button type="button" class="btn" data-amode="reg">Регистрация</button>
+    </div>
+    <label>Логин <input id="a_user" required minlength="3" maxlength="32" autocomplete="username" placeholder="username"></label>
+    <label id="a_email_wrap" hidden>Email (необязательно) <input id="a_email" type="email" maxlength="120" placeholder="you@example.com"></label>
+    <label id="a_dname_wrap" hidden>Отображаемое имя <input id="a_dname" maxlength="40" placeholder="Как к вам обращаться?"></label>
+    <label>Пароль <input id="a_pass" type="password" required minlength="6" maxlength="128" autocomplete="current-password" placeholder="••••••"></label>
+    <div class="err" id="a_err"></div>
+    <div class="btns"><button type="submit" class="btn pri" id="a_sub">Войти</button><button type="button" class="btn" id="a_cancel">Отмена</button></div>
+    <!-- Кнопки строятся из GET /auth/demo-accounts: блок виден, только если сервер запущен с DEMO_ACCOUNTS=1 -->
+    <div id="demoBox" hidden style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px">
+      <small style="display:block;font-weight:700;color:var(--mut);margin-bottom:6px">⚡ Быстрый демо-вход в кабинеты (реальный JWT):</small>
+      <div class="demo-grid" id="demoLogins"></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="compdlg">
+  <form method="dialog" style="max-height:82vh;overflow:auto">
+    <h3>🏆 Tiimdi и конкуренты</h3>
+    <p style="margin:0;font-size:12.5px;color:var(--mut)">Сравнение с сервисами Алматы и мира — почему студентам выгоднее Tiimdi:</p>
+    <table class="comp-tbl">
+      <thead><tr><th>Сервис</th><th>Формат</th><th>Главный минус</th></tr></thead>
+      <tbody>
+        <tr class="me-row"><td><b>Tiimdi</b></td><td>Карта скидок + меню + ИИ под бюджет</td><td>Локальный старт у кампуса</td></tr>
+        <tr><td><b>Кусь</b></td><td>Остатки еды к закрытию (-50..80%)</td><td>Только фуд-шеринг вечером</td></tr>
+        <tr><td><b>2GIS</b></td><td>Справочник и 3D-карта города</td><td>Нет рейтинга выгоды и ИИ-совета</td></tr>
+        <tr><td><b>Chocolife / Рахмет</b></td><td>Купоны и QR-кешбэк</td><td>Нужна предоплата купона</td></tr>
+        <tr><td><b>Wolt / Яндекс Еда</b></td><td>Доставка из ресторанов</td><td>Наценка + доставка 500–1200 ₸</td></tr>
+        <tr><td><b>Too Good To Go</b></td><td>Сюрприз-боксы (Европа/США)</td><td>Не работает в Казахстане</td></tr>
+      </tbody>
+    </table>
+    <div class="bizn" style="margin-top:6px">
+      <b>🌐 Как открыть не только на localhost:</b><br>
+      Запустите <code>docker compose --profile phone up -d</code> — он поднимет бесплатный HTTPS-туннель <code>trycloudflare.com</code> для телефона, либо разверните проект на Render / VPS.
+    </div>
+    <div class="btns"><button type="button" class="btn pri" id="compClose" style="flex:1">Понятно</button></div>
+  </form>
+</dialog>
+
+<dialog id="vdlg">
+  <form method="dialog" id="vform">
+    <h3>Новое заведение</h3>
+    <label>Название <input id="v_name" required minlength="2" maxlength="120" placeholder="Кафе у кампуса"></label>
+    <label>Категория <select id="v_cat"><option value="fastfood">Фастфуд</option><option value="canteen">Столовая</option><option value="cafe">Кафе</option><option value="coffee">Кофе</option><option value="bakery">Пекарня</option><option value="grocery">Магазин</option></select></label>
+    <label>Адрес <input id="v_addr" maxlength="200" placeholder="ул. Манаса 34а"></label>
+    <label>Часы работы <input id="v_hours" maxlength="40" placeholder="09:00-21:00"></label>
+    <label>Телефон <input id="v_phone" maxlength="40" placeholder="+7 777 000 00 00"></label>
+    <div class="bizn">Координаты берутся по текущей точке на карте (или нажмите на карту перед открытием).</div>
+    <div class="err" id="v_err"></div>
+    <div class="btns"><button type="submit" class="btn pri">Создать</button><button type="button" class="btn" id="v_cancel">Отмена</button></div>
   </form>
 </dialog>
 
@@ -512,16 +666,26 @@
 <script>window.maplibregl || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"><\/script>');</script>
 <script>
 const $ = id => document.getElementById(id);
-const DEBUG = new URLSearchParams(location.search).has('debug');
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch (e) { return d; } };
 const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+let authToken = (() => { try { return localStorage.getItem('tiimdi_token') || ''; } catch (e) { return ''; } })();
+let authUser = null;
+function setToken(tok) { authToken = tok || ''; try { if (authToken) localStorage.setItem('tiimdi_token', authToken); else localStorage.removeItem('tiimdi_token'); } catch (e) {} }
+async function apiFetch(url, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+  const r = await fetch(url, Object.assign({}, opts, { headers }));
+  if (r.status === 401 && authToken) { setToken(''); authUser = null; renderProfile(); renderCab(); }
+  return r;
+}
 
 /* ================= языки ================= */
 const I18N = {
 ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Настройки', p_rev:'Отзывы', p_contacts:'Контакты', open_now:'Открыто', closed_now:'Закрыто', hours:'Часы работы', phone:'Телефон', rev_write:'Оставить отзыв', rev_ph:'Что понравилось, что нет?', rev_send:'Отправить', rev_empty:'Отзывов пока нет. Оставьте первый!', call:'Позвонить', empty_area:'Рядом пока нет заведений. Мы добавляем их по всему городу', by_value:'по выгоде', rev_ok:'Спасибо за отзыв!', rev_bad:'Отзыв содержит недопустимые слова. Измените текст и отправьте снова', rev_often:'Слишком часто. Попробуйте через минуту', rev_upd:'Отзыв обновлён', rev_once:'Один отзыв на заведение: повторная отправка заменит прежний', rev_need:'Поставьте оценку и напишите пару слов', verified:'Подтверждён', prog_hint:'Нажмите, чтобы открыть достижения', s_general:'Основное', biz_pending:'Заявка заведения на проверке:', nav_saved:'Избранное', nav_cab:'Кабинет', nav_profile:'Профиль',
   search_ph:'пицца, кофе, донер…', radius:'Радиус, м', budget:'Бюджет, ₸', sort:'Сортировка', maxprice:'Макс. цена, ₸', reset:'Сбросить фильтры',
   s_best:'самое выгодное', s_price:'дешевле', s_distance:'ближе', s_discount:'больше скидка',
-  c_all:'✨ Все', c_cheap:'💸 до 1000 ₸', canteen:'Столовая', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Пекарня', grocery:'Магазин', coffee:'Кофе',
+  c_all:'✨ Все', c_cheap:'💸 до 1000 ₸', c_box:'🎁 Сюрприз-боксы', c_hh:'⏰ Счастливые часы', canteen:'Столовая', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Пекарня', grocery:'Магазин', coffee:'Кофе',
+  dt_box:'🎁 Сюрприз-бокс', dt_hh:'⏰ Счастливые часы', in_menu:'В меню', left_time:'Осталось',
   feed_title:'Рядом с вами', feed_sub:'Лучшие акции в вашем районе', advice:'Совет Tiimdi', advice_ai:'Совет ИИ',
   nothing:'Ничего не нашли', looking:'Ищем', n_deals:n=>`${n} ${plural(n,'акция','акции','акций')} рядом`, no_deals:'Рядом пока пусто', no_deals_here:'Акций пока нет. Загляни в меню или отзывы',
   saved_title:'Избранное', saved_sub:'Сохранённые акции', saved_empty:'Пока пусто. Нажмите ♡ на акции, которая понравилась',
@@ -540,7 +704,8 @@ ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Настройк
 kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Баптаулар', p_rev:'Пікірлер', p_contacts:'Байланыс', open_now:'Ашық', closed_now:'Жабық', hours:'Жұмыс уақыты', phone:'Телефон', rev_write:'Пікір қалдыру', rev_ph:'Не ұнады, не ұнамады?', rev_send:'Жіберу', rev_empty:'Пікір әлі жоқ. Бірінші бол!', call:'Қоңырау шалу', empty_area:'Жақын жерде әзірге мекемелер жоқ. Қала бойынша қосып жатырмыз', by_value:'тиімділігі бойынша', rev_ok:'Пікіріңе рахмет!', rev_bad:'Пікірде рұқсат етілмеген сөздер бар. Мәтінді өзгертіп, қайта жіберіңіз', rev_often:'Тым жиі. Бір минуттан кейін қайталаңыз', rev_upd:'Пікір жаңартылды', rev_once:'Бір мекемеге бір пікір: қайта жіберсеңіз, алдыңғысы ауыстырылады', rev_need:'Баға қойып, бірер сөз жаз', verified:'Расталған', prog_hint:'Жетістіктерді ашу үшін бас', s_general:'Негізгі', biz_pending:'Мекеме өтініші тексеруде:', nav_saved:'Таңдаулы', nav_cab:'Кабинет', nav_profile:'Профиль',
   search_ph:'пицца, кофе, дөнер…', radius:'Радиус, м', budget:'Бюджет, ₸', sort:'Сұрыптау', maxprice:'Макс. баға, ₸', reset:'Сүзгілерді тазалау',
   s_best:'ең тиімді', s_price:'арзан', s_distance:'жақын', s_discount:'үлкен жеңілдік',
-  c_all:'✨ Барлығы', c_cheap:'💸 1000 ₸ дейін', canteen:'Асхана', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Нан-тоқаш', grocery:'Дүкен', coffee:'Кофе',
+  c_all:'✨ Барлығы', c_cheap:'💸 1000 ₸ дейін', c_box:'🎁 Сюрприз-бокс', c_hh:'⏰ Бақытты сағаттар', canteen:'Асхана', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Нан-тоқаш', grocery:'Дүкен', coffee:'Кофе',
+  dt_box:'🎁 Сюрприз-бокс', dt_hh:'⏰ Бақытты сағаттар', in_menu:'Мәзірде', left_time:'Қалды',
   feed_title:'Жаныңда', feed_sub:'Ауданыңдағы ең жақсы акциялар', advice:'Tiimdi кеңесі', advice_ai:'ЖИ кеңесі',
   nothing:'Ештеңе табылмады', looking:'Іздеудеміз', n_deals:n=>`Жақын жерде ${n} акция`, no_deals:'Жақын жерде әзірге бос', no_deals_here:'Акция әзірге жоқ. Мәзірді немесе пікірлерді қара',
   saved_title:'Таңдаулы', saved_sub:'Сен сақтаған акциялар', saved_empty:'Әзірге бос. Ұнаған акцияда ♡ бас',
@@ -559,7 +724,8 @@ kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Баптаула
 en:{ nav_map:'Map', nav_feed:'Nearby', nav_settings:'Settings', p_rev:'Reviews', p_contacts:'Contacts', open_now:'Open', closed_now:'Closed', hours:'Opening hours', phone:'Phone', rev_write:'Write a review', rev_ph:'What did you like, what not?', rev_send:'Send', rev_empty:'No reviews yet. Be the first!', call:'Call', empty_area:'No places nearby yet. We are adding them across the city', by_value:'by value', rev_ok:'Thanks for your review!', rev_bad:'The review contains inappropriate words. Edit the text and send again', rev_often:'Too often. Try again in a minute', rev_upd:'Review updated', rev_once:'One review per place: sending again replaces the previous one', rev_need:'Pick a rating and write a few words', verified:'Verified', prog_hint:'Tap to open achievements', s_general:'General', biz_pending:'Venue request is under review:', nav_saved:'Saved', nav_cab:'Studio', nav_profile:'Profile',
   search_ph:'pizza, coffee, doner…', radius:'Radius, m', budget:'Budget, ₸', sort:'Sort by', maxprice:'Max price, ₸', reset:'Reset filters',
   s_best:'best value', s_price:'cheapest', s_distance:'closest', s_discount:'biggest discount',
-  c_all:'✨ All', c_cheap:'💸 under 1000 ₸', canteen:'Canteen', fastfood:'Fast food', cafe:'Cafe', bakery:'Bakery', grocery:'Grocery', coffee:'Coffee',
+  c_all:'✨ All', c_cheap:'💸 under 1000 ₸', c_box:'🎁 Surprise boxes', c_hh:'⏰ Happy hours', canteen:'Canteen', fastfood:'Fast food', cafe:'Cafe', bakery:'Bakery', grocery:'Grocery', coffee:'Coffee',
+  dt_box:'🎁 Surprise box', dt_hh:'⏰ Happy hour', in_menu:'In menu', left_time:'Left',
   feed_title:'Near you', feed_sub:'Best deals in your area', advice:'Tiimdi tip', advice_ai:'AI tip',
   nothing:'Nothing found', looking:'Showing', n_deals:n=>`${n} deal${n==1?'':'s'} nearby`, no_deals:'Nothing nearby yet', no_deals_here:'No deals yet. Check the menu or reviews',
   saved_title:'Saved', saved_sub:'Deals you saved', saved_empty:'Empty for now. Tap ♡ on a deal you like',
@@ -580,8 +746,8 @@ const S = Object.assign({ lang:(navigator.language || 'ru').slice(0,2) === 'kk' 
 const t = (k, ...a) => { const v = (I18N[S.lang] && I18N[S.lang][k] !== undefined) ? I18N[S.lang][k] : I18N.ru[k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
 function plural(n, a, b, c) { n = Math.abs(n) % 100; const m = n % 10; return (n > 10 && n < 20) ? c : m === 1 ? a : (m > 1 && m < 5) ? b : c; }
 
-const state = { me:[43.2352, 76.9094], cat:'', maxPrice:'', q:'', ai:false };
-let quiet = [], items = [], saved = jget('tiimdi_saved', {}), markers = {}, markerList = [], loadId = 0, menuDraft = [];
+const state = { me:[43.2352, 76.9094], cat:'', maxPrice:'', dealType:'', q:'', ai:false };
+let quiet = [], allVenues = [], venueMenuMap = {}, items = [], saved = jget('tiimdi_saved', {}), markers = {}, markerList = [], loadId = 0, menuDraft = [], lastViewedKey = '';
 const persist = () => jset('tiimdi_saved', saved);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const qs = o => new URLSearchParams(Object.entries(o).filter(([,v]) => v !== '' && v != null)).toString();
@@ -708,62 +874,117 @@ function resolveToken(raw) {
   }
   return { alts:[cands[cands.length - 1] || ''], canon:null, word:cands[0] };
 }
-let searchHint = [];
+let searchHint = [], lastToks = [];
+function matchedDishes(venueId, toks = lastToks) {
+  const menu = venueMenuMap[venueId] || [];
+  if (!toks.length) return [];
+  const mp = state.maxPrice ? +state.maxPrice : null;
+  return menu.filter(m => {
+    if (mp !== null && m.price > mp) return false;
+    const hay = fold(m.name);
+    return toks.every(tk => tk.alts.some(a => a && hay.includes(a)));
+  });
+}
 function buildFilter(q) {
   const raws = q.trim().split(/\s+/).filter(x => fold(x).length > 0);
-  if (!raws.length) { searchHint = []; return null; }
-  const vocab = [...new Set(items.flatMap(d => fold(d.title + ' ' + d.venue_name).split(' ')).filter(w => w.length > 2))];
+  if (!raws.length) { searchHint = []; lastToks = []; return null; }
+  const menuWords = allVenues.flatMap(v => (v.menu_items || []).map(m => m.name));
+  const vocab = [...new Set([...items.map(d => d.title + ' ' + d.venue_name), ...menuWords].flatMap(s => fold(s).split(' ')).filter(w => w.length > 2))];
   const toks = raws.map(r => {
     const tk = resolveToken(r);
     if (!tk.canon && tk.word.length > 2) { const nn = nearest(tk.word, vocab); if (nn && nn !== tk.word) { tk.alts = [nn]; tk.canon = nn; } }
     return tk;
   });
+  lastToks = toks;
   searchHint = toks.filter(x => x.canon && !x.prefix && x.canon !== x.word).map(x => x.canon);
-  return d => { const hay = fold(d.title + ' ' + d.venue_name + ' ' + (CAT[d.category] ? t(d.category) : '')); return toks.every(tk => tk.alts.some(a => a && hay.includes(a))); };
+  return d => {
+    const hay = fold(d.title + ' ' + d.venue_name + ' ' + (CAT[d.category] ? t(d.category) : ''));
+    return toks.every(tk => tk.alts.some(a => a && hay.includes(a))) || matchedDishes(d.venue_id, toks).length > 0;
+  };
 }
-const visible = () => { const f = buildFilter(state.q); return f ? items.filter(f) : items; };
+function visible() {
+  const f = buildFilter(state.q);
+  if (!f) return items.map(d => ({ ...d, _dishHits: [] }));
+  const matchedDeals = items.filter(f).map(d => ({ ...d, _dishHits: matchedDishes(d.venue_id, lastToks) }));
+  if (state.dealType) return matchedDeals;
+  const seenVenue = new Set(matchedDeals.map(d => d.venue_id));
+  const menuVenues = allVenues
+    .filter(v => !seenVenue.has(v.id) && (!state.cat || v.category === state.cat))
+    .map(v => {
+      const hits = matchedDishes(v.id, lastToks);
+      if (!hits.length) return null;
+      return { ...quietDeal(v), price: hits[0].price, title: hits.slice(0, 2).map(h => h.name).join(' · '), _dishHits: hits };
+    })
+    .filter(Boolean);
+  return [...matchedDeals, ...menuVenues];
+}
 
 /* ================= чипсы ================= */
-const CHIPS = ['all','cheap','fastfood','coffee','bakery','canteen','cafe','grocery'];
-function chipHTML(id) { return (id === 'all' || id === 'cheap') ? esc(chipLabel(id)) : `<span class="emj">${CAT[id][0]}</span> ${esc(t(id))}`; }
-function chipLabel(id) { return id === 'all' ? t('c_all') : id === 'cheap' ? t('c_cheap') : CAT[id][0] + ' ' + t(id); }
+const CHIPS = ['all','cheap','surprise_box','happy_hour','fastfood','coffee','bakery','canteen','cafe','grocery'];
+function chipHTML(id) { return (id === 'all' || id === 'cheap' || id === 'surprise_box' || id === 'happy_hour') ? esc(chipLabel(id)) : `<span class="emj">${CAT[id][0]}</span> ${esc(t(id))}`; }
+function chipLabel(id) { return id === 'all' ? t('c_all') : id === 'cheap' ? t('c_cheap') : id === 'surprise_box' ? t('c_box') : id === 'happy_hour' ? t('c_hh') : CAT[id][0] + ' ' + t(id); }
 function renderChips() {
-  $('tune').classList.toggle('active', !!(state.cat || state.maxPrice));
+  $('tune').classList.toggle('active', !!(state.cat || state.maxPrice || state.dealType));
   $('chips').innerHTML = CHIPS.map(id => {
-    const on = id === 'all' ? (!state.cat && !state.maxPrice) : id === 'cheap' ? state.maxPrice === 1000 : state.cat === id;
+    const on = id === 'all' ? (!state.cat && !state.maxPrice && !state.dealType) : id === 'cheap' ? state.maxPrice === 1000 : (id === 'surprise_box' || id === 'happy_hour') ? state.dealType === id : state.cat === id;
     return `<button class="chip ${on ? 'on' : ''}" data-chip="${id}">${chipHTML(id)}</button>`;
   }).join('');
 }
 $('chips').addEventListener('click', e => {
   const b = e.target.closest('[data-chip]'); if (!b) return; const id = b.dataset.chip;
-  if (id === 'all') { state.cat = ''; state.maxPrice = ''; } else if (id === 'cheap') state.maxPrice = state.maxPrice === 1000 ? '' : 1000; else state.cat = state.cat === id ? '' : id;
+  if (id === 'all') { state.cat = ''; state.maxPrice = ''; state.dealType = ''; }
+  else if (id === 'cheap') state.maxPrice = state.maxPrice === 1000 ? '' : 1000;
+  else if (id === 'surprise_box' || id === 'happy_hour') state.dealType = state.dealType === id ? '' : id;
+  else state.cat = state.cat === id ? '' : id;
   $('maxPrice').value = state.maxPrice; renderChips(); load();
 });
 
 /* ================= карточки ================= */
+function fmtLeft(endsAt) {
+  if (!endsAt) return '';
+  const ms = new Date(endsAt) - Date.now();
+  if (ms <= 0) return '';
+  const mins = Math.floor(ms / 60000), h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? ` · ${t('left_time')} ${h}ч ${m}м` : ` · ${t('left_time')} ${m}м`;
+}
+function dealTypeBadge(d) {
+  if (d.deal_type === 'surprise_box') return `<div class="dtype box">${esc(t('dt_box'))}${esc(fmtLeft(d.ends_at))}</div>`;
+  if (d.deal_type === 'happy_hour') return `<div class="dtype hh">${esc(t('dt_hh'))}${esc(fmtLeft(d.ends_at))}</div>`;
+  return '';
+}
+function dishHitsHTML(d) {
+  if (!d._dishHits || !d._dishHits.length) return '';
+  return `<div class="dishhit">🍽️ ${esc(t('in_menu'))}: ${d._dishHits.slice(0, 2).map(m => `${esc(m.name)} · ${m.price} ₸`).join(', ')}</div>`;
+}
 function coverHTML(d, big) {
   const [em, bg] = CAT[d.category] || ['🍴', '#eee'];
   return `<div class="cover ${big ? 'big' : ''}" style="--c:${bg}"><span class="cem">${em}</span>${d.venue_photo ? `<img loading="lazy" alt="" src="${esc(d.venue_photo)}" onerror="this.remove()">` : ''}</div>`;
 }
 function cardHTML(d, { crown, ended } = {}) {
-  const isSaved = !!saved[d.id];
+  const isSaved = !!saved[d.id], isMenuOnly = !!d.noDeal;
   return `<article class="card ${ended ? 'ended' : ''}" data-id="${d.id}" data-venue="${d.venue_id}">
     ${ended ? `<div class="ribbon">${esc(t('ended'))}</div>` : ''}
     ${coverHTML(d)}
     ${d.discount_pct ? `<span class="off">−${d.discount_pct}%</span>` : ''}
-    <button class="heart ${isSaved ? 'saved' : ''}" data-save="${d.id}" aria-label="${esc(t('save'))}">${isSaved ? '♥' : '♡'}</button>
+    ${isMenuOnly ? '' : `<button class="heart ${isSaved ? 'saved' : ''}" data-save="${d.id}" aria-label="${esc(t('save'))}">${isSaved ? '♥' : '♡'}</button>`}
     ${crown ? `<span class="crown">${esc(t('top_pick'))}</span>` : ''}
     <div class="body">
+      ${dealTypeBadge(d)}
       <div class="pr">${d.price} ₸${d.old_price ? `<small>${d.old_price}</small>` : ''}</div>
-      <h4>${esc(d.title)}</h4>
+      <h4>${esc(d.title || d.venue_name)}</h4>
       <div class="mt">${esc(d.venue_name)} · ${d.distance_m ?? '–'} ${d.distance_m != null ? 'м' : ''} · ★ ${d.rating ?? '–'}</div>
+      ${(!isMenuOnly && !ended && d.price > 0) ? `<div class="savings">📍 На месте выгоднее доставки ~на 650 ₸</div>` : ''}
+      ${dishHitsHTML(d)}
       ${ended ? `<div class="endnote">${esc(t('ended_note'))}</div>` : ''}
-      <div class="acts">${ended ? `<button class="btn" data-del="${d.id}">${esc(t('remove'))}</button>` : `<button class="btn" data-up="${d.id}">▲ ${d.upvotes}</button>`}</div>
+      ${isMenuOnly ? '' : `<div class="acts">${ended ? `<button class="btn" data-del="${d.id}">${esc(t('remove'))}</button>` : `<button class="btn" data-up="${d.id}">▲ ${d.upvotes}</button>`}</div>`}
     </div>
   </article>`;
 }
 const quietDeal = v => ({ id:'v' + v.id, venue_id:v.id, venue_name:v.name, title:'', category:v.category, address:v.address, rating:v.rating, lat:v.lat, lon:v.lon,
   distance_m:Math.round(v.distance_m), venue_photo:v.photo_url, venue_menu_photo:v.menu_photo_url, venue_hours:v.hours, venue_phone:v.phone, venue_verified:v.verified, upvotes:0, price:0, noDeal:true });
+function trackEv(event_type, deal_id, venue_id, position, score) {
+  apiFetch('/events', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ event_type, deal_id: /^\d+$/.test(String(deal_id)) ? +deal_id : null, venue_id: venue_id || null, position: position ?? null, score: score ?? null }) }).catch(() => {});
+}
 function render() {
   const list = visible();
   $('hint').hidden = !searchHint.length;
@@ -772,14 +993,16 @@ function render() {
   list.forEach((d, i) => {
     const el = document.createElement('div'); el.style.zIndex = String(1000 - i);
     if (seenV[d.venue_id]) return; seenV[d.venue_id] = 1;
-    el.innerHTML = `<div class="pin deal ${i === 0 ? 'top1' : ''}"><div class="dot"></div><span class="lbl">${esc(d.venue_name)}<small>${i === 0 ? '🔥 ' : ''}${d.price} ₸</small></span></div>`;
-    el.addEventListener('click', ev => { ev.stopPropagation(); openPlace(d); });
+    const cls = d.noDeal ? 'quiet' : (d.deal_type === 'surprise_box' ? 'deal box' : d.deal_type === 'happy_hour' ? 'deal hh' : 'deal');
+    const pre = d.deal_type === 'surprise_box' ? '🎁 ' : d.deal_type === 'happy_hour' ? '⏰ ' : (i === 0 ? '🔥 ' : '');
+    el.innerHTML = `<div class="pin ${cls} ${i === 0 && !d.noDeal ? 'top1' : ''}"><div class="dot"></div><span class="lbl">${esc(d.venue_name)}<small>${pre}${d.price} ₸</small></span></div>`;
+    el.addEventListener('click', ev => { ev.stopPropagation(); openPlace(d, d.noDeal ? 'menu' : undefined); });
     markers[d.id] = new maplibregl.Marker({ element:el, anchor:'center' }).setLngLat([d.lon, d.lat]).addTo(map); markerList.push(markers[d.id]);
   });
   /* заведения без акций: серые пины, чтобы настоящие точки были видны на карте */
-  if (!state.maxPrice) {
+  if (!state.maxPrice && !state.dealType) {
     const f = buildFilter(state.q);
-    quiet.filter(v => (!state.cat || v.category === state.cat)).map(quietDeal).filter(q => !f || f(q)).forEach(q => {
+    quiet.filter(v => !seenV[v.id] && (!state.cat || v.category === state.cat)).map(quietDeal).filter(q => !f || f(q)).forEach(q => {
       const el = document.createElement('div'); el.style.zIndex = '10';
       el.innerHTML = `<div class="pin quiet"><div class="dot"></div><span class="lbl">${esc(q.venue_name)}</span></div>`;
       el.addEventListener('click', ev => { ev.stopPropagation(); openPlace(q); });
@@ -788,8 +1011,10 @@ function render() {
   }
   fixLabels();
   renderSheet(list);
-  $('feed').innerHTML = list.length ? list.map((d, i) => cardHTML(d, { crown:i === 0 })).join('') : `<div class="empty"><big>🫥</big>${esc(t('nothing'))}</div>`;
+  $('feed').innerHTML = list.length ? list.map((d, i) => cardHTML(d, { crown:i === 0 && !d.noDeal })).join('') : `<div class="empty"><big>🫥</big>${esc(t('nothing'))}</div>`;
   renderSaved();
+  const vk = list.slice(0, 5).map(d => d.id).join(',');
+  if (vk && vk !== lastViewedKey) { lastViewedKey = vk; list.slice(0, 5).forEach((d, idx) => { if (!d.noDeal) trackEv('view', d.id, d.venue_id, idx, d.score); }); }
 }
 function fixLabels() {
   requestAnimationFrame(() => {
@@ -815,10 +1040,12 @@ function renderSaved() {
 function updateStat() { const n = items.length; $('stat').textContent = n ? t('n_deals', n) : t('no_deals'); $('sTitle').textContent = $('stat').textContent; }
 function rowHTML(d) {
   const [em, bg] = CAT[d.category] || ['🍴', '#eee'], op = isOpenNow(d.venue_hours);
+  const badge = d.deal_type === 'surprise_box' ? '🎁 ' : d.deal_type === 'happy_hour' ? '⏰ ' : '';
   const sub = [`★ ${d.rating ?? '–'}`, d.distance_m != null ? `${d.distance_m} м` : '', op === null ? '' : t(op ? 'open_now' : 'closed_now')].filter(Boolean).join(' · ');
+  const menuNote = d._dishHits && d._dishHits.length ? `<span style="color:var(--violet)">🍽️ ${esc(d._dishHits[0].name)} · ${d._dishHits[0].price} ₸</span>` : '';
   return `<article class="srow" data-id="${d.id}" data-venue="${d.venue_id}">
     <div class="th" style="--c:${bg}">${em}${d.venue_photo ? `<img loading="lazy" alt="" src="${esc(d.venue_photo)}" onerror="this.remove()">` : ''}</div>
-    <div class="mid"><b>${esc(d.title)}</b><span>${esc(d.venue_name)}</span><span>${esc(sub)}</span></div>
+    <div class="mid"><b>${badge}${esc(d.title || d.venue_name)}</b><span>${esc(d.venue_name)}</span><span>${esc(sub)}</span>${menuNote}</div>
     <div class="rt"><b>${d.price} ₸</b>${d.old_price ? `<s>${d.old_price}</s>` : ''}${d.discount_pct ? `<i>−${d.discount_pct}%</i>` : ''}</div>
   </article>`;
 }
@@ -852,7 +1079,8 @@ function isOpenNow(hh) {
 }
 const starsStr = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
 async function openPlace(d, tab) {
-  placeTab = tab || 'deals';
+  placeTab = tab || (d.noDeal ? 'menu' : 'deals');
+  if (!d.noDeal) trackEv('click', d.id, d.venue_id, null, d.score);
   const ds = items.filter(x => x.venue_id === d.venue_id);
   PC = { d, list:d.noDeal ? [] : (ds.length ? ds : [d]), menu:null, rev:null, star:0 };
   paintPlace(); $('place').classList.add('on'); $('place').setAttribute('aria-hidden', 'false'); $('place').scrollTop = 0;
@@ -874,7 +1102,7 @@ function paintPlace(keepScroll) {
       + (d.venue_menu_photo ? `<div class="mphoto"><small>${esc(t('menu_photo'))}</small><img loading="lazy" alt="" src="${esc(d.venue_menu_photo)}" onerror="this.parentNode.remove()"></div>` : '');
   } else if (placeTab === 'rev') {
     const form = `<div class="revform"><b>${esc(t('rev_write'))}</b><small class="rhint">${esc(t('rev_once'))}</small><div class="starpick" id="starpick">${[1,2,3,4,5].map(n => `<button type="button" data-star="${n}" class="${PC.star >= n ? 'on' : ''}" aria-label="${n}">★</button>`).join('')}</div><textarea id="rvText" maxlength="500" placeholder="${esc(t('rev_ph'))}"></textarea><button class="btn pri" id="rvSend" type="button">${esc(t('rev_send'))}</button></div>`;
-    const list2 = rev && rev.items.length ? rev.items.map(r => `<div class="rev"><div class="rh"><span class="rav">${esc(r.author.charAt(0).toUpperCase())}</span><div><b>${esc(r.author)}</b><small>${new Date(r.created_at).toLocaleDateString(S.lang === 'kk' ? 'kk-KZ' : S.lang === 'en' ? 'en-GB' : 'ru-RU')} · <span class="stars">${starsStr(r.rating)}</span></small></div></div><p>${esc(r.body)}</p></div>`).join('') : `<div class="empty" style="padding:20px">${esc(rev ? t('rev_empty') : '…')}</div>`;
+    const list2 = rev && rev.items.length ? rev.items.map(r => `<div class="rev"><div class="rh"><span class="rav">${esc(r.author.charAt(0).toUpperCase())}</span><div style="flex:1"><b>${esc(r.author)}</b><small>${new Date(r.created_at).toLocaleDateString(S.lang === 'kk' ? 'kk-KZ' : S.lang === 'en' ? 'en-GB' : 'ru-RU')} · <span class="stars">${starsStr(r.rating)}</span></small></div><button class="btn" style="min-height:28px;padding:4px 8px;font-size:11px" data-rep="${r.id}" type="button" title="Пожаловаться">⚑</button></div><p>${esc(r.body)}</p></div>`).join('') : `<div class="empty" style="padding:20px">${esc(rev ? t('rev_empty') : '…')}</div>`;
     body = form + list2;
   } else {
     const open = isOpenNow(d.venue_hours);
@@ -905,9 +1133,14 @@ $('place').addEventListener('click', async e => {
   if (e.target.closest('#rvSend') && PC) {
     const text = ($('rvText').value || '').trim();
     if (!PC.star || text.length < 3) return toast(t('rev_need'));
-    const r = await fetch(`/venues/${PC.d.venue_id}/reviews`, { method:'POST', headers:{ 'content-type':'application/json', 'x-device-id':DEVICE }, body:JSON.stringify({ author:prof.name || t('guest'), rating:PC.star, body:text }) }).catch(() => null);
+    const r = await apiFetch(`/venues/${PC.d.venue_id}/reviews`, { method:'POST', headers:{ 'content-type':'application/json', 'x-device-id':DEVICE }, body:JSON.stringify({ author:prof.name || t('guest'), rating:PC.star, body:text }) }).catch(() => null);
     if (!r) return toast(t('net_err')); if (r.status === 400) return toast(t('rev_bad')); if (r.status === 429) return toast(t('rev_often')); if (!r.ok) return toast(t('fail'));
     PC.star = 0; PC.rev = await fetch(`/venues/${PC.d.venue_id}/reviews`).then(x => x.json()).catch(() => PC.rev); paintPlace(true); toast(t(r.status === 200 ? 'rev_upd' : 'rev_ok'));
+  }
+  const rep = e.target.closest('[data-rep]');
+  if (rep) {
+    const r = await apiFetch(`/reviews/${rep.dataset.rep}/report`, { method:'POST' }).catch(() => null);
+    toast(r && r.ok ? 'Жалоба отправлена модератору' : t('fail'));
   }
 });
 function closePlace() { $('place').classList.remove('on'); $('place').setAttribute('aria-hidden', 'true'); }
@@ -917,7 +1150,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closePlace()
 async function load() {
   const id = ++loadId, radius = +$('radius').value || 800;
   meMarker.setLngLat([state.me[1], state.me[0]]); setRing(state.me[0], state.me[1], radius);
-  const p = { lat:state.me[0], lon:state.me[1], radius, category:state.cat, max_price:state.maxPrice, sort:$('sort').value, limit:50 };
+  const p = { lat:state.me[0], lon:state.me[1], radius, category:state.cat, max_price:state.maxPrice, deal_type:state.dealType, sort:$('sort').value, limit:50 };
   try {
     const [res, rec, vs] = await Promise.all([
       fetch('/deals/nearby?' + qs(p)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
@@ -925,7 +1158,11 @@ async function load() {
       fetch('/venues/nearby?' + qs({ lat:state.me[0], lon:state.me[1], radius })).then(r => r.json()).catch(() => ({ items:[] })),
     ]);
     if (id !== loadId) return;
-    items = res.items; quiet = (vs.items || []).filter(v => !v.active_deals); updateStat();
+    items = res.items;
+    allVenues = vs.items || [];
+    venueMenuMap = {}; allVenues.forEach(v => { venueMenuMap[v.id] = v.menu_items || []; });
+    quiet = allVenues.filter(v => !v.active_deals);
+    updateStat();
     $('advice').hidden = !rec.advice; $('adviceText').innerHTML = '<b>' + esc(rec.advice_source === 'ai' ? t('advice_ai') : t('advice')) + ':</b> ' + esc(rec.advice || '');
     render();
   } catch (err) { toast(t('net_err')); }
@@ -963,7 +1200,7 @@ function setSheet(st) {
 map.on('click', e => { if (e.originalEvent.target.closest('.maplibregl-marker')) return; if (sheetState !== 'peek') setSheet('peek'); state.me = [e.lngLat.lat, e.lngLat.lng]; load(); });
 $('tune').onclick = () => { $('panel').classList.toggle('on'); $('tune').classList.toggle('on'); };
 $('advice').onclick = () => $('advice').classList.toggle('open');
-$('reset').onclick = () => { state.cat = ''; state.maxPrice = ''; $('maxPrice').value = ''; $('radius').value = 800; $('budget').value = 1200; $('sort').value = 'best'; renderChips(); load(); };
+$('reset').onclick = () => { state.cat = ''; state.maxPrice = ''; state.dealType = ''; $('maxPrice').value = ''; $('radius').value = 800; $('budget').value = 1200; $('sort').value = 'best'; renderChips(); load(); };
 ['radius', 'budget', 'sort'].forEach(id => $(id).addEventListener('change', load));
 $('maxPrice').addEventListener('change', () => { state.maxPrice = $('maxPrice').value ? +$('maxPrice').value : ''; renderChips(); load(); });
 $('q').addEventListener('input', e => { state.q = e.target.value; render(); });
@@ -975,18 +1212,22 @@ document.addEventListener('click', async e => {
   const up = e.target.closest('[data-up]');
   if (up) {
     e.stopPropagation();
-    const r = await fetch(`/deals/${up.dataset.up}/upvote`, { method:'POST' }).catch(() => null);
+    const r = await apiFetch(`/deals/${up.dataset.up}/upvote`, { method:'POST' }).catch(() => null);
     if (!r) return toast(t('net_err')); if (r.status === 409) return toast(t('already')); if (!r.ok) return toast(t('fail'));
-    prof.conf++; saveProf(); renderProfile(); toast(t('voted')); return load();
+    prof.conf++; saveProf(); if (authUser) await syncAuth(); renderProfile(); toast(t('voted')); return load();
   }
   const sv = e.target.closest('[data-save]');
   if (sv) {
     e.stopPropagation(); const id = sv.dataset.save, d = items.find(x => x.id == id) || saved[id];
-    if (saved[id]) { delete saved[id]; toast(t('unsaved')); } else if (d) { saved[id] = { ...d, savedAt:Date.now() }; toast(t('saved_ok')); }
+    const wasSaved = !!saved[id];
+    if (wasSaved) { delete saved[id]; toast(t('unsaved')); } else if (d) { saved[id] = { ...d, savedAt:Date.now() }; toast(t('saved_ok')); trackEv('save', id, d.venue_id, null, d.score); }
+    if (authUser && /^\d+$/.test(String(id))) {
+      apiFetch(`/favorites/${id}`, { method: wasSaved ? 'DELETE' : 'POST' }).catch(() => {});
+    }
     persist(); render(); renderProfile();
     if ($('place').classList.contains('on')) { const dd = items.find(x => x.id == id) || saved[id]; if (dd) openPlace(dd, placeTab); } return;
   }
-  const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); delete saved[del.dataset.del]; persist(); renderSaved(); render(); return; }
+  const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); const did = del.dataset.del; delete saved[did]; if (authUser && /^\d+$/.test(String(did))) apiFetch(`/favorites/${did}`, { method:'DELETE' }).catch(() => {}); persist(); renderSaved(); render(); return; }
   const c = e.target.closest('.card, .srow');
   if (c && !c.closest('#place')) { const d = items.find(x => x.id == c.dataset.id) || saved[c.dataset.id]; if (d) openPlace(d); }
 });
@@ -1010,13 +1251,16 @@ function foodRain() {
     $('phone').appendChild(s); setTimeout(() => s.remove(), 3000);
   }, i * 90);
 }
-let memeUntil = 0;
+let memeUntil = 0, secretTaps = 0, secretTimer = null;
 $('logo').onclick = () => {
   logoClicks++; burst();
+  secretTaps++; clearTimeout(secretTimer); secretTimer = setTimeout(() => { secretTaps = 0; }, 1600);
+  if (secretTaps >= 5) { secretTaps = 0; setAuthMode('login'); $('a_pass').value = ''; $('adlg').showModal(); toast('Секретный вход в кабинеты открыт 🔑'); return; }
   if (Date.now() > memeUntil) { const memes = t('memes'); toast(memes[Math.floor(Math.random() * memes.length)], 5000); memeUntil = Date.now() + 5000; }
   if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
   if (logoClicks % 10 === 0) foodRain();
 };
+if ($('verCredit')) $('verCredit').onclick = () => { setAuthMode('login'); $('a_pass').value = ''; $('adlg').showModal(); };
 
 /* ================= навигация ================= */
 function show(v) {
@@ -1036,22 +1280,56 @@ $('pfBack').onclick = () => show('settings');
 $('lvBox').onclick = () => show('ach');
 $('achBack').onclick = () => show('profile');
 
-/* ================= профиль (хранится на устройстве, пока нет входа в аккаунт) ================= */
+/* ================= профиль и серверная авторизация (JWT) ================= */
 const LEVELS = [[0,'lvl0'],[50,'lvl1'],[200,'lvl2'],[500,'lvl3']];
 let prof = Object.assign({ name:'', status:'', role:'user', photo:'', added:0, conf:0, menus:0, myDeals:[] }, jget('tiimdi_profile', {}));
 function saveProf() { return jset('tiimdi_profile', prof); }
-const hasCab = () => ['business', 'mod', 'admin'].includes(prof.role);
-const points = () => prof.added * 10 + prof.conf * 2 + prof.menus * 5;
+const activeRole = () => authUser ? authUser.role : 'user';
+const hasCab = () => ['business', 'mod', 'admin'].includes(activeRole());
+const points = () => authUser ? (authUser.points || 0) : (prof.added * 10 + prof.conf * 2 + prof.menus * 5);
 const kindLabel = () => t('role_user');
+
+async function syncAuth() {
+  if (!authToken) { authUser = null; renderProfile(); renderCab(); return; }
+  try {
+    const r = await apiFetch('/auth/me');
+    if (!r.ok) { authUser = null; renderProfile(); renderCab(); return; }
+    authUser = await r.json();
+    const st = authUser.stats || {};
+    prof.role = authUser.role;
+    prof.name = authUser.display_name || authUser.username || prof.name;
+    prof.conf = st.upvotes_count ?? prof.conf;
+    prof.added = st.deals_count ?? prof.added;
+    prof.myDeals = st.my_deals || prof.myDeals;
+    saveProf();
+    const favR = await apiFetch('/favorites');
+    if (favR.ok) {
+      const fj = await favR.json();
+      const nextSaved = {};
+      (fj.items || []).forEach(d => {
+        const ended = d.status !== 'active' || (d.ends_at && new Date(d.ends_at) < new Date());
+        nextSaved[d.id] = { ...d, savedAt: d.saved_at ? new Date(d.saved_at).getTime() : Date.now(), ended };
+      });
+      saved = nextSaved;
+      persist();
+      renderSaved();
+    }
+  } catch (e) {}
+  renderProfile();
+  renderCab();
+}
+
 function renderProfile() {
-  const pts = points(), role = (prof.role === 'user' && pts >= 500) ? 'legend' : prof.role;
-  const label = role === 'user' ? kindLabel() : t('role_' + role), name = prof.name || t('guest');
+  const pts = points(), baseRole = activeRole(), role = (baseRole === 'user' && pts >= 500) ? 'legend' : baseRole;
+  const label = role === 'user' ? kindLabel() : t('role_' + role);
+  const name = (authUser ? (authUser.display_name || authUser.username) : prof.name) || t('guest');
   $('pName').textContent = name; $('srName').textContent = name;
-  $('pStatus').textContent = prof.status || t('status_def'); $('srSub').textContent = label + ' · ' + pts + ' ' + t('st_pts');
+  $('pStatus').textContent = authUser ? (`@${authUser.username}` + (prof.status ? ' · ' + prof.status : '')) : (prof.status || t('status_def'));
+  $('srSub').textContent = label + ' · ' + pts + ' ' + t('st_pts') + (authUser ? '' : ' · гость');
   $('pBadge').innerHTML = `<span class="badge ${role}">${role === 'legend' ? '<svg viewBox="0 0 24 24"><path d="m12 2 3 6.6 7 .8-5.2 4.8 1.5 7-6.3-3.6L5.7 21.2l1.5-7L2 9.4l7-.8z"/></svg>' : ''}${esc(label)}</span>`;
   const ini = esc((name).trim().charAt(0).toUpperCase());
-  $('ava').innerHTML = (prof.photo ? `<img alt="" src="${prof.photo}">` : ini) + '<span class="edit"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span>';
-  $('srAva').innerHTML = prof.photo ? `<img alt="" src="${prof.photo}">` : ini;
+  $('ava').innerHTML = (prof.photo ? `<img alt="" src="${esc(prof.photo)}">` : ini) + '<span class="edit"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span>';
+  $('srAva').innerHTML = prof.photo ? `<img alt="" src="${esc(prof.photo)}">` : ini;
   $('bizNote').hidden = !prof.bizRequest; if (prof.bizRequest) $('bizNote').textContent = t('biz_pending') + ' «' + prof.bizRequest.name + '»';
   $('sAdded').textContent = Object.keys(saved).length; $('sConf').textContent = prof.conf; $('sPts').textContent = pts;
   let li = 0; LEVELS.forEach((l, i) => { if (pts >= l[0]) li = i; }); const next = LEVELS[li + 1];
@@ -1061,9 +1339,16 @@ function renderProfile() {
   $('achSub').textContent = t(LEVELS[li][1]) + ' · ' + pts + ' ' + t('st_pts');
   const A = [['🎯', 'a1', prof.conf >= 1], ['❤️', 'a2', Object.keys(saved).length >= 3], ['🚀', 'a3', prof.added >= 1], ['📷', 'a4', prof.menus >= 1], ['🕵️', 'a5', prof.conf >= 10], ['👑', 'a6', pts >= 500]];
   $('ach').innerHTML = A.map(a => `<div class="${a[2] ? '' : 'lock'}"><em>${a[0]}</em>${esc(t(a[1]))}</div>`).join('');
-  $('myDealsBox').hidden = !prof.myDeals.length;
-  $('myDeals').innerHTML = prof.myDeals.slice(0, 8).map(d => `<div class="r"><span>${esc(d.title)}</span><span>${d.price} ₸</span></div>`).join('');
+  const dealsSrc = authUser && authUser.stats ? (authUser.stats.my_deals || []) : prof.myDeals;
+  $('myDealsBox').hidden = !dealsSrc.length;
+  $('myDeals').innerHTML = dealsSrc.slice(0, 8).map(d => `<div class="r"><span>${esc(d.title)}${d.status && d.status !== 'active' ? ` <small style="color:var(--orange)">(${esc(d.status)})</small>` : ''}</span><span>${d.price} ₸</span></div>`).join('');
+  $('authBtnTxt').textContent = authUser ? `Выйти (${authUser.username})` : 'Войти / Регистрация';
+  $('bizReqBtn').hidden = !authUser || activeRole() !== 'user';
   $('navCab').hidden = !hasCab();
+  if ($('accBtn')) {
+    $('accBtn').textContent = hasCab() ? '💼' : authUser ? '👤' : '🔑';
+    $('accBtn').classList.toggle('on', hasCab());
+  }
   if (!hasCab() && $('v-cab').classList.contains('on')) show('map');
 }
 function photoToData(file) {
@@ -1075,7 +1360,7 @@ function photoToData(file) {
   });
 }
 let draftPhoto = '';
-function openProfile() { draftPhoto = prof.photo; $('p_name').value = prof.name; $('p_status').value = prof.status; $('p_role').value = prof.role; $('p_rolewrap').hidden = !DEBUG; $('p_err').textContent = ''; $('pdlg').showModal(); }
+function openProfile() { draftPhoto = prof.photo; $('p_name').value = prof.name; $('p_status').value = prof.status; $('p_err').textContent = ''; $('pdlg').showModal(); }
 $('ava').onclick = $('editProfile').onclick = openProfile;
 $('p_photo').onclick = () => $('p_file').click();
 $('p_nophoto').onclick = () => { draftPhoto = ''; $('p_err').textContent = 'Фото будет убрано после сохранения'; };
@@ -1083,52 +1368,345 @@ $('p_file').onchange = async e => { const f = e.target.files[0]; if (!f) return;
 $('p_cancel').onclick = () => $('pdlg').close();
 $('pform').addEventListener('submit', e => {
   e.preventDefault(); const old = { ...prof };
-  prof.name = $('p_name').value.trim(); prof.status = $('p_status').value.trim(); prof.photo = draftPhoto; if (DEBUG) prof.role = $('p_role').value;
+  prof.name = $('p_name').value.trim(); prof.status = $('p_status').value.trim(); prof.photo = draftPhoto;
   if (!saveProf()) { prof = old; $('p_err').textContent = 'Не удалось сохранить (память браузера заполнена или отключена)'; return; }
   $('pdlg').close(); renderProfile(); renderCab();
 });
 
-/* ================= кабинет: бизнес -> модератор -> админ (пока макет без входа) ================= */
+/* ================= окно входа / регистрации ================= */
+let aMode = 'login';
+function setAuthMode(mode) {
+  aMode = mode;
+  document.querySelectorAll('#aMode [data-amode]').forEach(b => b.classList.toggle('on', b.dataset.amode === mode));
+  $('a_title').textContent = mode === 'login' ? 'Вход в Tiimdi' : 'Регистрация';
+  $('a_sub').textContent = mode === 'login' ? 'Войти' : 'Создать аккаунт';
+  $('a_email_wrap').hidden = mode !== 'reg';
+  $('a_dname_wrap').hidden = mode !== 'reg';
+  $('a_err').textContent = '';
+}
+$('aMode').addEventListener('click', e => { const b = e.target.closest('[data-amode]'); if (b) setAuthMode(b.dataset.amode); });
+$('a_cancel').onclick = () => $('adlg').close();
+async function doLogin(loginVal, passwordVal) {
+  $('a_err').textContent = '';
+  const r = await fetch('/auth/login', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ login:loginVal, password:passwordVal }) }).catch(() => null);
+  if (!r) { $('a_err').textContent = t('net_err'); return; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('a_err').textContent = typeof j.detail === 'string' ? j.detail : 'Ошибка входа'; return; }
+  setToken(j.access_token);
+  $('adlg').close();
+  await syncAuth();
+  if (hasCab()) show('cab');
+  toast('Добро пожаловать, ' + (authUser ? (authUser.display_name || authUser.username) : loginVal));
+}
+let demoAccounts = [];
+async function loadDemoAccounts() {
+  try {
+    const r = await fetch('/auth/demo-accounts');
+    demoAccounts = r.ok ? ((await r.json()).items || []) : [];
+  } catch (e) { demoAccounts = []; }
+  $('demoLogins').innerHTML = demoAccounts.map((a, i) => `<button type="button" class="btn" data-di="${i}">${esc(a.label)}</button>`).join('');
+  $('demoBox').hidden = !demoAccounts.length;
+}
+$('demoLogins').addEventListener('click', e => {
+  const b = e.target.closest('[data-di]'), a = b && demoAccounts[+b.dataset.di];
+  if (a) doLogin(a.username, a.password);
+});
+$('accBtn').onclick = () => {
+  if (hasCab()) { show('cab'); return; }
+  setAuthMode('login'); $('a_pass').value = ''; $('adlg').showModal();
+};
+if ($('setAuth')) $('setAuth').onclick = () => { setAuthMode('login'); $('a_pass').value = ''; $('adlg').showModal(); };
+if ($('setAI')) $('setAI').onclick = () => openAI();
+if ($('compBtn')) $('compBtn').onclick = () => $('compdlg').showModal();
+if ($('compClose')) $('compClose').onclick = () => $('compdlg').close();
+
+/* ================= ИИ-чат, комбо дня и поддержка ================= */
+function openAI(sup = false) {
+  $('aiDrawer').classList.add('on');
+  $('aiDrawer').setAttribute('aria-hidden', 'false');
+  $('aiChatPane').hidden = sup;
+  $('supPane').hidden = !sup;
+  $('aiSupToggle').textContent = sup ? '✨ Чат ИИ' : '🛟 Поддержка';
+}
+function closeAI() {
+  $('aiDrawer').classList.remove('on');
+  $('aiDrawer').setAttribute('aria-hidden', 'true');
+}
+$('aiOpen').onclick = () => openAI(false);
+$('aiClose').onclick = closeAI;
+$('aiSupToggle').onclick = () => openAI($('supPane').hidden);
+$('supBack').onclick = () => openAI(false);
+
+function appendBotMsg(text, deals = [], dishes = [], combo = null, showSup = false) {
+  const box = document.createElement('div');
+  box.className = 'msg bot';
+  let cardsHtml = '';
+  if (deals.length || dishes.length || combo) {
+    cardsHtml += '<div class="ai-cards">';
+    deals.forEach(d => {
+      cardsHtml += `<button type="button" class="ai-card" data-aideal="${d.id}" data-aivenue="${d.venue_id}"><div><b>${esc(d.title)}</b><small>${esc(d.venue_name)} · ${d.distance_m ?? '?'} м</small></div><span>${d.price} ₸</span></button>`;
+    });
+    dishes.forEach(m => {
+      cardsHtml += `<button type="button" class="ai-card" data-aidish="${m.venue_id}" data-alat="${m.lat}" data-alon="${m.lon}"><div><b>🍽️ ${esc(m.dish_name)}</b><small>${esc(m.venue_name)} · ${m.distance_m} м</small></div><span>${m.price} ₸</span></button>`;
+    });
+    if (combo && combo.main) {
+      const m = combo.main, a = combo.addon;
+      cardsHtml += `<button type="button" class="ai-card" data-aivenue="${m.venue_id}"><div><b>🎲 Комбо: ${esc(m.name)}${a ? ' + ' + esc(a.name) : ''}</b><small>${esc(m.venue_name)}${a && !a.same_venue ? ' + ' + esc(a.venue_name) : ''}</small></div><span>${combo.total_price} ₸</span></button>`;
+    }
+    cardsHtml += '</div>';
+  }
+  if (showSup) {
+    cardsHtml += `<button type="button" class="btn pri" id="goSupBtn" style="margin-top:8px;width:100%">Открыть форму поддержки</button>`;
+  }
+  box.innerHTML = `<div>${esc(text)}</div>${cardsHtml}`;
+  $('aiMsgs').appendChild(box);
+  $('aiMsgs').scrollTop = $('aiMsgs').scrollHeight;
+}
+
+async function askAI(qText) {
+  const q = (qText || '').trim();
+  if (!q) return;
+  const um = document.createElement('div');
+  um.className = 'msg usr';
+  um.textContent = q;
+  $('aiMsgs').appendChild(um);
+  $('aiMsgs').scrollTop = $('aiMsgs').scrollHeight;
+  const res = await apiFetch('/ai/ask', {
+    method:'POST',
+    headers:{ 'content-type':'application/json' },
+    body:JSON.stringify({ query:q, lat:state.me[0], lon:state.me[1], radius:+$('radius').value || 1000, budget:+$('budget').value || 1200 }),
+  }).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!res) { appendBotMsg('Сервер временно недоступен. Попробуйте ещё раз.'); return; }
+  appendBotMsg(res.reply, res.deals || [], res.dishes || [], res.combo, res.show_support_form);
+}
+
+$('aiForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = $('aiInput').value;
+  $('aiInput').value = '';
+  askAI(q);
+});
+$('aiQChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-ask]');
+  if (b) askAI(b.dataset.ask);
+});
+$('aiMsgs').addEventListener('click', e => {
+  if (e.target.closest('#goSupBtn')) { openAI(true); return; }
+  const db = e.target.closest('[data-aideal]');
+  if (db) {
+    const d = items.find(x => x.id == db.dataset.aideal);
+    if (d) { closeAI(); flyTo(d.lat, d.lon, 16); openPlace(d); return; }
+  }
+  const vb = e.target.closest('[data-aivenue]');
+  if (vb) {
+    const v = allVenues.find(x => x.id == vb.dataset.aivenue);
+    if (v) { closeAI(); flyTo(v.lat, v.lon, 16); openPlace(quietDeal(v), v.active_deals ? 'deals' : 'menu'); return; }
+  }
+  const dsh = e.target.closest('[data-aidish]');
+  if (dsh) {
+    const v = allVenues.find(x => x.id == dsh.dataset.aidish);
+    if (v) { closeAI(); flyTo(v.lat, v.lon, 16); openPlace(quietDeal(v), 'menu'); }
+  }
+});
+
+$('comboBtn').onclick = async () => {
+  openAI(false);
+  const b = +$('budget').value || 1200;
+  askAI(`Собери мне комбо обед до ${b} тг`);
+};
+
+$('supPane').addEventListener('submit', async e => {
+  e.preventDefault(); $('supErr').textContent = '';
+  const r = await apiFetch('/support', {
+    method:'POST',
+    headers:{ 'content-type':'application/json', 'x-device-id':DEVICE },
+    body:JSON.stringify({ topic:$('supTopic').value, contact:$('supContact').value.trim() || null, message:$('supMsg').value.trim() }),
+  }).catch(() => null);
+  if (!r) { $('supErr').textContent = t('net_err'); return; }
+  if (!r.ok) { $('supErr').textContent = 'Ошибка: ' + ((await r.json().catch(() => ({}))).detail || r.status); return; }
+  $('supMsg').value = '';
+  openAI(false);
+  appendBotMsg('Спасибо! Ваше обращение отправлено модераторам и появится в кабинете поддержки.');
+  toast('Обращение отправлено');
+});
+$('authBtn').onclick = () => {
+  if (authUser) {
+    setToken(''); authUser = null; prof.role = 'user'; saveProf();
+    renderProfile(); renderCab(); toast('Вы вышли из аккаунта');
+    return;
+  }
+  setAuthMode('login'); $('a_pass').value = ''; $('adlg').showModal();
+};
+$('bizReqBtn').onclick = () => {
+  oKind = 'biz';
+  document.querySelectorAll('#oKind .btn').forEach(x => x.classList.toggle('on', x.dataset.kind === 'biz'));
+  $('oBiz').hidden = false; $('o_name').value = prof.name || ''; $('o_err').textContent = ''; $('odlg').showModal();
+};
+$('aform').addEventListener('submit', async e => {
+  e.preventDefault(); $('a_err').textContent = '';
+  const username = $('a_user').value.trim(), password = $('a_pass').value;
+  const url = aMode === 'login' ? '/auth/login' : '/auth/register';
+  const payload = aMode === 'login' ? { login: username, password } : {
+    username, password,
+    email: $('a_email').value.trim() || null,
+    display_name: $('a_dname').value.trim() || null,
+  };
+  const r = await fetch(url, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(payload) }).catch(() => null);
+  if (!r) { $('a_err').textContent = t('net_err'); return; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('a_err').textContent = typeof j.detail === 'string' ? j.detail : 'Ошибка входа'; return; }
+  setToken(j.access_token);
+  $('adlg').close();
+  await syncAuth();
+  if (hasCab()) show('cab');
+  toast('Добро пожаловать, ' + (authUser ? (authUser.display_name || authUser.username) : username));
+});
+
+/* ================= кабинет: бизнес -> модератор -> админ (JWT + RBAC) ================= */
 const chev = '<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
 async function renderCab() {
   const page = $('cabPage'); if (!hasCab()) { page.innerHTML = ''; return; }
-  const role = prof.role, row = (k, v, cls) => `<div class="r"><span>${k}</span><span class="${cls || ''}">${v}</span></div>`;
-  let h = `<h2>Кабинет</h2><p class="sub">${esc(t('role_' + role))}</p>`;
+  const role = activeRole(), row = (k, v, cls) => `<div class="r"><span>${k}</span><span class="${cls || ''}">${v}</span></div>`;
+  let h = `<h2>Кабинет</h2><p class="sub">${esc(t('role_' + role))}${authUser ? ' · @' + esc(authUser.username) : ''}</p>`;
   if (role === 'business' || role === 'admin') {
-    h += `<div class="sec">Аналитика заведения</div><div class="tiles"><div class="tile"><b>—</b><span>просмотров акций</span></div><div class="tile"><b>—</b><span>маршрутов построено</span></div><div class="tile"><b>${prof.myDeals.length}</b><span>моих акций</span></div><div class="tile"><b>—</b><span>подтверждений цен</span></div></div>
-      <p class="note">Цифры появятся, когда будет серверный вход и учёт просмотров.</p>
-      <div class="menu-list"><div class="menu-item" id="aDeal"><span>Добавить акцию</span>${chev}</div><div class="menu-item" id="aMenu"><span>Загрузить меню по фото</span>${chev}</div><div class="menu-item"><span>Подписка Free / Pro</span><span class="soon">скоро</span></div></div>`;
+    h += `<div class="sec">Аналитика заведения</div><div class="tiles" id="bizTiles"><div class="tile"><b>…</b><span>всего акций</span></div><div class="tile"><b>…</b><span>активных</span></div><div class="tile"><b>…</b><span>на модерации</span></div><div class="tile"><b>…</b><span>подтверждений цен</span></div></div>
+      <div class="menu-list"><div class="menu-item" id="aVenue"><span>Добавить заведение</span>${chev}</div><div class="menu-item" id="aDeal"><span>Добавить акцию</span>${chev}</div><div class="menu-item" id="aMenu"><span>Загрузить меню по фото</span>${chev}</div></div>`;
   }
   if (role === 'mod' || role === 'admin') {
-    h += `<div class="sec">Модерация</div><div class="menu-list"><div class="menu-item"><span>Новые заведения на проверку</span><span class="soon">скоро</span></div><div class="menu-item"><span>Проверка меню и акций</span><span class="soon">скоро</span></div><div class="menu-item"><span>Жалобы на отзывы и акции</span><span class="soon">скоро</span></div></div>`;
+    h += `<div class="sec">Заявки заведений</div><div class="plist" id="modReqs"><div class="r"><span>Загрузка…</span><span></span></div></div>
+      <div class="sec">Акции на модерации</div><div class="plist" id="modDeals"><div class="r"><span>Загрузка…</span><span></span></div></div>
+      <div class="sec">Отзывы и жалобы</div><div class="plist" id="modRevs"><div class="r"><span>Загрузка…</span><span></span></div></div>
+      <div class="sec">Обращения в поддержку</div><div class="plist" id="modSup"><div class="r"><span>Загрузка…</span><span></span></div></div>`;
   }
   if (role === 'admin') {
-    h += `<div class="sec">Система</div><div class="sys" id="sys">${row('Сервер', 'проверяю…')}</div>
-      <div class="menu-list"><div class="menu-item"><span>Назначить модераторов</span><span class="soon">скоро</span></div><a class="menu-item" href="/docs" target="_blank" rel="noopener"><span>Документация API (Swagger)</span>${chev}</a></div>`;
+    h += `<div class="sec">Бэкенд Live (БД и CTR)</div><div class="sys" id="admOv"><div class="r"><span>Сервер</span><span>загрузка…</span></div></div>
+      <div class="sec">Управление ролями</div><div class="plist" id="admUsers"><div class="r"><span>Загрузка…</span><span></span></div></div>
+      <div class="sec">Система и бенчмарк</div><div class="sys" id="sys">${row('Сервер', 'проверяю…')}</div>
+      <div class="menu-list"><div class="menu-item" id="runBench"><span>Замер PostGIS vs Redis (бенчмарк)</span>${chev}</div><div class="menu-item" id="cabComp"><span>🏆 Таблица конкурентов (для защиты)</span>${chev}</div><a class="menu-item" href="/docs" target="_blank" rel="noopener"><span>Документация API (Swagger)</span>${chev}</a></div>
+      <div class="sys" id="benchOut" hidden style="margin-top:10px"></div>`;
   }
-  h += `<p class="note">Демо-режим: роль выбрана на этом устройстве. Настоящая защита (вход и проверка роли на сервере) появится вместе с JWT.</p>`;
   page.innerHTML = h;
-  if ($('aDeal')) $('aDeal').onclick = openDealDialog; if ($('aMenu')) $('aMenu').onclick = openMenuDialog;
+  if ($('aVenue')) $('aVenue').onclick = () => { $('v_err').textContent = ''; $('vdlg').showModal(); };
+  if ($('aDeal')) $('aDeal').onclick = openDealDialog;
+  if ($('aMenu')) $('aMenu').onclick = openMenuDialog;
+  if ($('cabComp')) $('cabComp').onclick = () => $('compdlg').showModal();
+  if ($('runBench')) $('runBench').onclick = async () => {
+    const out = $('benchOut'); out.hidden = false; out.innerHTML = row('Бенчмарк', 'выполняется…');
+    const r = await apiFetch('/admin/benchmark').then(x => x.ok ? x.json() : null).catch(() => null);
+    if (!r) { out.innerHTML = row('Ошибка', 'не удалось выполнить', 'bad'); return; }
+    out.innerHTML = row('GiST индекс', r.uses_gist_index ? 'используется' : 'нет', r.uses_gist_index ? 'ok' : 'bad')
+      + row('PostGIS + ranking (avg)', r.postgis_ms.avg + ' мс')
+      + (r.redis_ms ? row('Redis кеш (avg)', r.redis_ms.avg + ' мс', 'ok') + row('Ускорение', (r.speedup_factor || '—') + '×', 'ok') : row('Redis', 'недоступен', 'bad'));
+  };
+  if ($('bizTiles')) {
+    apiFetch('/business/analytics').then(r => r.ok ? r.json() : null).then(a => {
+      if (!a || !$('bizTiles')) return;
+      $('bizTiles').innerHTML = `<div class="tile"><b>${a.views_total}</b><span>просмотров</span></div><div class="tile"><b>${a.clicks_total}</b><span>открытий</span></div><div class="tile"><b>${a.deals_total}</b><span>акций (${a.active_deals} акт.)</span></div><div class="tile"><b>${a.upvotes_total}</b><span>подтверждений цен</span></div>`;
+    }).catch(() => {});
+  }
+  if (role === 'mod' || role === 'admin') loadModQueues();
+  if (role === 'admin') loadAdminUsers();
   if ($('sys')) try {
     const hh = await fetch('/health').then(r => r.json()), a = hh.ai || {}, p0 = (a.providers || [])[0] || {};
     const aiTxt = a.provider === 'mock' ? 'демо-режим (mock)' : esc(a.provider) + (a.model ? ' · ' + esc(a.model) : ''), quota = p0.daily_limit ? ` · ${p0.used_today || 0}/${p0.daily_limit} за сутки` : '';
     $('sys').innerHTML = row('Сервер', 'работает', 'ok') + row('Redis', hh.redis ? 'подключён' : 'выключен', hh.redis ? 'ok' : 'bad') + row('ИИ', aiTxt + quota, a.available ? 'ok' : 'bad') + row('Акций в радиусе', items.length);
   } catch (e) { $('sys').innerHTML = row('Сервер', 'не отвечает', 'bad'); }
 }
+
+async function loadModQueues() {
+  try {
+    const [reqs, deals, revs, sups] = await Promise.all([
+      apiFetch('/mod/business-requests?status=pending').then(r => r.ok ? r.json() : { items:[] }),
+      apiFetch('/mod/deals?status=pending').then(r => r.ok ? r.json() : { items:[] }),
+      apiFetch('/mod/reviews').then(r => r.ok ? r.json() : { items:[] }),
+      apiFetch('/mod/support').then(r => r.ok ? r.json() : { items:[] }),
+    ]);
+    if ($('modReqs')) $('modReqs').innerHTML = (reqs.items || []).length ? reqs.items.map(x => `<div class="r" style="flex-direction:column;align-items:stretch;gap:6px"><div><b>${esc(x.venue_name)}</b> · ${esc(x.address || 'без адреса')}<br><small style="color:var(--mut)">${esc(x.contact_name || x.username || '—')} · ${esc(x.phone || '—')}</small></div><div style="display:flex;gap:6px"><button class="btn pri" style="flex:1;min-height:34px;padding:6px" data-req="${x.id}" data-dec="approved">Одобрить</button><button class="btn" style="flex:1;min-height:34px;padding:6px" data-req="${x.id}" data-dec="rejected">Отклонить</button></div></div>`).join('') : '<div class="r"><span style="color:var(--mut)">Новых заявок нет</span><span></span></div>';
+    if ($('modDeals')) $('modDeals').innerHTML = (deals.items || []).length ? deals.items.map(d => `<div class="r" style="flex-direction:column;align-items:stretch;gap:6px"><div><b>${esc(d.title)}</b> (${d.price} ₸)<br><small style="color:var(--mut)">${esc(d.venue_name)}</small></div><div style="display:flex;gap:6px"><button class="btn pri" style="flex:1;min-height:34px;padding:6px" data-mdeal="${d.id}" data-mst="active">Опубликовать</button><button class="btn" style="flex:1;min-height:34px;padding:6px" data-mdeal="${d.id}" data-mst="rejected">Отклонить</button></div></div>`).join('') : '<div class="r"><span style="color:var(--mut)">Очередь пуста</span><span></span></div>';
+    if ($('modRevs')) $('modRevs').innerHTML = (revs.items || []).length ? revs.items.slice(0, 15).map(r => `<div class="r" style="flex-direction:column;align-items:stretch;gap:6px"><div><b>${esc(r.venue_name)}</b> · ★${r.rating} · ${esc(r.author)} ${r.reports_count ? `<small style="color:var(--red)">(жалоб: ${r.reports_count})</small>` : ''}<br><small style="color:var(--mut)">${esc(r.body)}</small></div><div style="display:flex;gap:6px;align-items:center"><small style="flex:1;color:var(--mut)">Статус: ${esc(r.status)}</small><button class="btn" style="min-height:32px;padding:6px 10px" data-mrev="${r.id}" data-rst="${r.status === 'visible' ? 'hidden' : 'visible'}">${r.status === 'visible' ? 'Скрыть' : 'Показать'}</button></div></div>`).join('') : '<div class="r"><span style="color:var(--mut)">Отзывов нет</span><span></span></div>';
+    if ($('modSup')) $('modSup').innerHTML = (sups.items || []).length ? sups.items.slice(0, 15).map(s => `<div class="r" style="flex-direction:column;align-items:stretch;gap:6px"><div><b>[${esc(s.topic)}]</b> ${esc(s.contact || s.username || 'гость')}<br><small style="color:var(--mut)">${esc(s.message)}</small></div><div style="display:flex;gap:6px;align-items:center"><small style="flex:1;color:var(--mut)">Статус: ${esc(s.status)}</small>${s.status === 'open' ? `<button class="btn pri" style="min-height:32px;padding:6px 10px" data-msup="${s.id}">Решено</button>` : ''}</div></div>`).join('') : '<div class="r"><span style="color:var(--mut)">Обращений нет</span><span></span></div>';
+  } catch (e) {}
+}
+
+async function loadAdminUsers() {
+  try {
+    const [u, ov] = await Promise.all([
+      apiFetch('/admin/users').then(r => r.ok ? r.json() : { items:[] }),
+      apiFetch('/admin/overview').then(r => r.ok ? r.json() : null),
+    ]);
+    if ($('admOv') && ov && ov.counts) {
+      const c = ov.counts, row = (k, v) => `<div class="r"><span>${k}</span><span>${v}</span></div>`;
+      $('admOv').innerHTML = row('Заведений / Меню', `${c.venues} / ${c.menu_items} поз.`)
+        + row('Акций (активных / на модерации)', `${c.active_deals} / ${c.pending_deals}`)
+        + row('Пользователей / Отзывов', `${c.users} / ${c.reviews}`)
+        + row('Тикетов поддержки (открытых)', c.open_tickets)
+        + row('Событий ML / CTR', `${c.events} / ${(ov.ctr * 100).toFixed(1)}%`);
+    }
+    if ($('admUsers')) $('admUsers').innerHTML = (u.items || []).map(x => `<div class="r" style="align-items:center"><div><b>${esc(x.username)}</b> <small style="color:var(--mut)">(${x.points} б.)</small></div><select data-urole="${x.id}" style="width:auto;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:700">${['user','business','mod','admin'].map(rl => `<option value="${rl}" ${x.role === rl ? 'selected' : ''}>${rl}</option>`).join('')}</select></div>`).join('');
+  } catch (e) {}
+}
+
+$('cabPage').addEventListener('click', async e => {
+  const rq = e.target.closest('[data-req]');
+  if (rq) {
+    const r = await apiFetch(`/mod/business-requests/${rq.dataset.req}/decision`, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ decision:rq.dataset.dec }) }).catch(() => null);
+    toast(r && r.ok ? 'Решение сохранено' : t('fail')); renderCab(); return;
+  }
+  const md = e.target.closest('[data-mdeal]');
+  if (md) {
+    const r = await apiFetch(`/mod/deals/${md.dataset.mdeal}/status`, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ status:md.dataset.mst }) }).catch(() => null);
+    toast(r && r.ok ? 'Статус акции обновлён' : t('fail')); renderCab(); load(); return;
+  }
+  const mr = e.target.closest('[data-mrev]');
+  if (mr) {
+    const r = await apiFetch(`/mod/reviews/${mr.dataset.mrev}/visibility`, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ status:mr.dataset.rst }) }).catch(() => null);
+    toast(r && r.ok ? 'Статус отзыва изменён' : t('fail')); renderCab(); return;
+  }
+  const ms = e.target.closest('[data-msup]');
+  if (ms) {
+    const r = await apiFetch(`/mod/support/${ms.dataset.msup}/resolve`, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ reply:'Решено' }) }).catch(() => null);
+    toast(r && r.ok ? 'Тикет закрыт' : t('fail')); renderCab(); return;
+  }
+});
+$('cabPage').addEventListener('change', async e => {
+  const ur = e.target.closest('[data-urole]');
+  if (ur) {
+    const r = await apiFetch(`/admin/users/${ur.dataset.urole}/role`, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ role:ur.value }) }).catch(() => null);
+    toast(r && r.ok ? 'Роль обновлена' : t('fail'));
+  }
+});
+
+$('v_cancel').onclick = () => $('vdlg').close();
+$('vform').addEventListener('submit', async e => {
+  e.preventDefault(); $('v_err').textContent = '';
+  const body = { name:$('v_name').value.trim(), category:$('v_cat').value, address:$('v_addr').value.trim() || null, lat:state.me[0], lon:state.me[1], hours:$('v_hours').value.trim() || null, phone:$('v_phone').value.trim() || null };
+  const r = await apiFetch('/venues', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(body) }).catch(() => null);
+  if (!r) { $('v_err').textContent = t('net_err'); return; }
+  if (!r.ok) { $('v_err').textContent = 'Ошибка: ' + JSON.stringify((await r.json().catch(() => ({}))).detail || r.status); return; }
+  $('vdlg').close(); $('vform').reset(); toast('Заведение создано'); load(); renderCab();
+});
+
 async function venueOptions(sel) {
   const v = await fetch('/venues/nearby?' + qs({ lat:state.me[0], lon:state.me[1], radius:5000 })).then(r => r.json());
-  sel.innerHTML = v.items.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  const list = (authUser && authUser.role === 'business') ? v.items.filter(x => x.owner_id === authUser.id) : v.items;
+  sel.innerHTML = list.length ? list.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('') : '<option value="">Сначала добавьте своё заведение</option>';
 }
 async function openDealDialog() { try { await venueOptions($('f_venue')); $('f_err').textContent = ''; $('dlg').showModal(); } catch (e) { toast(t('net_err')); } }
 $('cancel').onclick = () => $('dlg').close();
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
-  const body = { venue_id:+$('f_venue').value, title:$('f_title').value, price:+$('f_price').value, old_price:$('f_old').value ? +$('f_old').value : null };
-  const r = await fetch('/deals', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(body) });
+  if (!$('f_venue').value) { $('f_err').textContent = 'Выберите заведение'; return; }
+  const hrs = +$('f_hours').value || 0;
+  const ends_at = hrs > 0 ? new Date(Date.now() + hrs * 3600000).toISOString() : null;
+  const body = { venue_id:+$('f_venue').value, title:$('f_title').value, price:+$('f_price').value, old_price:$('f_old').value ? +$('f_old').value : null, deal_type:$('f_type').value, ends_at };
+  const r = await apiFetch('/deals', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(body) });
   if (!r.ok) { $('f_err').textContent = 'Ошибка: ' + JSON.stringify((await r.json().catch(() => ({}))).detail || r.status); return; }
   const d = await r.json().catch(() => ({}));
-  prof.added++; prof.myDeals.unshift({ id:d.id, title:body.title, price:body.price }); prof.myDeals = prof.myDeals.slice(0, 20); saveProf();
-  $('dlg').close(); $('form').reset(); renderProfile(); renderCab(); toast('Акция опубликована'); load();
+  prof.added++; prof.myDeals.unshift({ id:d.id, title:body.title, price:body.price, status:d.status }); prof.myDeals = prof.myDeals.slice(0, 20); saveProf();
+  if (authUser) await syncAuth();
+  $('dlg').close(); $('form').reset(); renderProfile(); renderCab();
+  toast(d.status === 'pending' ? 'Акция отправлена на модерацию' : 'Акция опубликована');
+  load();
 });
 
 /* меню по фото */
@@ -1141,21 +1719,22 @@ $('m_list').addEventListener('click', e => { const d = e.target.dataset.delm; if
 async function openMenuDialog() { try { await venueOptions($('m_venue')); menuDraft = []; drawMenu(); $('m_err').textContent = ''; $('m_file').value = ''; $('mdlg').showModal(); } catch (e) { toast(t('net_err')); } }
 $('m_close').onclick = () => $('mdlg').close();
 $('m_go').onclick = async () => {
-  const f = $('m_file').files[0]; if (!f) { $('m_err').textContent = 'Сначала выбери фото меню'; return; }
+  const f = $('m_file').files[0]; if (!f) { $('m_err').textContent = 'Сначала выберите фото меню'; return; }
   $('m_err').textContent = 'Читаю меню…'; $('m_go').disabled = true;
   try {
     const fd = new FormData(); fd.append('file', f);
-    const r = await fetch('/menu/extract', { method:'POST', body:fd }), j = await r.json().catch(() => ({}));
+    const r = await apiFetch('/menu/extract', { method:'POST', body:fd }), j = await r.json().catch(() => ({}));
     if (!r.ok) { $('m_err').textContent = 'Ошибка: ' + (typeof j.detail === 'string' ? j.detail : r.status); return; }
-    menuDraft = j.items; drawMenu(); $('m_err').textContent = `Найдено позиций: ${j.items.length}. Проверьте и поправьте.` + (DEBUG ? ` (${j.provider}${j.cached ? ', кеш' : ''})` : '');
+    menuDraft = j.items; drawMenu(); $('m_err').textContent = `Найдено позиций: ${j.items.length}. Проверьте и поправьте.`;
   } catch (e) { $('m_err').textContent = 'Нет связи с сервером'; } finally { $('m_go').disabled = false; }
 };
 $('m_save').onclick = async () => {
+  if (!$('m_venue').value) { $('m_err').textContent = 'Выберите заведение'; return; }
   const its = menuDraft.filter(x => x.name && x.price >= 0); if (!its.length) { $('m_err').textContent = 'Нечего сохранять'; return; }
-  const r = await fetch(`/venues/${$('m_venue').value}/menu`, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ items:its }) }).catch(() => null);
+  const r = await apiFetch(`/venues/${$('m_venue').value}/menu`, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ items:its }) }).catch(() => null);
   if (!r) { $('m_err').textContent = 'Нет связи с сервером'; return; }
   if (!r.ok) { $('m_err').textContent = 'Ошибка: ' + JSON.stringify((await r.json().catch(() => ({}))).detail || r.status); return; }
-  prof.menus++; saveProf(); renderProfile(); $('mdlg').close(); toast('Меню добавлено');
+  prof.menus++; saveProf(); if (authUser) await syncAuth(); renderProfile(); $('mdlg').close(); toast('Меню добавлено');
 };
 
 /* ================= первый запуск: кто ты ================= */
@@ -1170,7 +1749,7 @@ $('oform').addEventListener('submit', async e => {
   e.preventDefault();
     if (oKind === 'biz') {
     const vname = $('o_vname').value.trim(); if (vname.length < 2) { $('o_err').textContent = 'Напишите название заведения'; return; }
-    const r = await fetch('/business-requests', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ venue_name:vname, address:$('o_addr').value.trim() || null, phone:$('o_phone').value.trim() || null, contact_name:$('o_name').value.trim() || null }) }).catch(() => null);
+    const r = await apiFetch('/business-requests', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ venue_name:vname, address:$('o_addr').value.trim() || null, phone:$('o_phone').value.trim() || null, contact_name:$('o_name').value.trim() || null }) }).catch(() => null);
     if (!r) { $('o_err').textContent = t('net_err'); return; }
     if (!r.ok) { $('o_err').textContent = r.status === 429 ? 'Слишком много заявок, попробуйте позже' : 'Не получилось отправить заявку'; return; }
     prof.bizRequest = { name:vname, at:Date.now() }; toast('Заявка отправлена. Модератор проверит заведение');
@@ -1183,7 +1762,9 @@ $('oform').addEventListener('submit', async e => {
 setSheet('peek');
 applySettings();
 if (!prof.onboarded) setTimeout(() => { try { $('odlg').showModal(); } catch (e) {} }, 400);
-fetch('/health').then(r => r.json()).then(h => { state.ai = !!(h.ai && h.ai.provider !== 'mock' && h.ai.configured); }).catch(() => {}).finally(() => { load(); checkSaved(); });
+syncAuth();
+fetch('/health').then(r => r.json()).then(h => { state.ai = !!(h.ai && h.ai.provider !== 'mock' && h.ai.configured); if (h.demo_accounts) loadDemoAccounts(); }).catch(() => {}).finally(() => { load(); checkSaved(); });
+setInterval(() => { if (items && items.length) render(); }, 30000);
 </script>
 </body>
 </html>
