@@ -1,4 +1,5 @@
 import os
+import re
 
 
 def _int(name: str, default: int) -> int:
@@ -77,3 +78,11 @@ SHOW_DEMO_DATA = _flag("SHOW_DEMO_DATA", False)
 # When both are set, /.well-known/assetlinks.json proves that the app and this site belong together.
 ANDROID_PACKAGE = os.getenv("ANDROID_PACKAGE", "").strip()
 ANDROID_CERT_SHA256 = [x.strip() for x in os.getenv("ANDROID_CERT_SHA256", "").split(",") if x.strip()]
+
+# --- Support contacts shown in Settings (instead of an in-app form) ---
+# SUPPORT_TELEGRAM: a Telegram username without "@"; SUPPORT_WHATSAPP: a phone number in international format.
+# Anything that does not look like a username / phone number is ignored, so a typo never turns into a broken link.
+_tg = os.getenv("SUPPORT_TELEGRAM", "").strip().lstrip("@")
+SUPPORT_TELEGRAM = _tg if re.fullmatch(r"[A-Za-z0-9_]{5,32}", _tg) else ""
+_wa = re.sub(r"\D", "", os.getenv("SUPPORT_WHATSAPP", ""))
+SUPPORT_WHATSAPP = _wa if 7 <= len(_wa) <= 15 else ""

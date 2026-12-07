@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from . import ai, auth, cache, db, ml, ranking
-from .config import ANDROID_CERT_SHA256, ANDROID_PACKAGE, CORS_ORIGINS, TRUST_PROXY
+from .config import ANDROID_CERT_SHA256, ANDROID_PACKAGE, CORS_ORIGINS, SUPPORT_TELEGRAM, SUPPORT_WHATSAPP, TRUST_PROXY
 from .profanity import has_profanity
 
 log = logging.getLogger("tiimdi.api")
@@ -41,7 +41,7 @@ app = FastAPI(
     title="Tiimdi API",
     description=("Geo-contextual food deals recommendation platform: PostGIS (ST_DWithin + GiST), Redis, "
                  "a ranking formula and a Learning-to-Rank ML model, AI chat, JWT + RBAC. Data is mock data from CSV."),
-    version="0.25.0",
+    version="0.26.0",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -54,12 +54,12 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 # Content Security Policy for the app pages: scripts and styles only from this site (plus the MapLibre CDN fallback),
-# map tiles only from OpenFreeMap, the Nunito font from Google Fonts, no framing by other sites.
+# map tiles only from OpenFreeMap, the system font (no font CDN), no framing by other sites.
 # Swagger UI (/docs, /redoc) loads its own scripts from a CDN, so it gets only the basic headers.
 CSP = ("default-src 'self'; "
        "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
-       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
-       "font-src 'self' https://fonts.gstatic.com; "
+       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+       "font-src 'self'; "
        "img-src 'self' data: blob: https:; "
        "connect-src 'self' https://tiles.openfreemap.org; "
        "worker-src 'self' blob:; child-src blob:; manifest-src 'self'; "
@@ -843,6 +843,12 @@ async def web_manifest():
 async def service_worker():
     # served from the root so the worker controls the whole app; no-cache so updates arrive quickly
     return FileResponse(os.path.join(STATIC, "sw.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/app-config", tags=["system"], summary="Public app settings: support contacts")
+async def app_config():
+    """Telegram / WhatsApp contacts for the Settings screen; empty strings when the operator has not set them."""
+    return {"support": {"telegram": SUPPORT_TELEGRAM, "whatsapp": SUPPORT_WHATSAPP}}
 
 
 @app.get("/.well-known/assetlinks.json", include_in_schema=False)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f2eb">
+<meta name="theme-color" content="#f5f6f8">
 <meta name="description" content="Tiimdi: выгодная еда рядом. Акции кафе и столовых на карте, меню и честный рейтинг выгоды.">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,21 +15,19 @@
 <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/static/icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&amp;display=swap">
 <link rel="stylesheet" href="/static/vendor/maplibre/maplibre-gl.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css'">
 <style>
-  /* Palette "Peach + pine": warm sand ground, white cards, pine green as the main colour, peach as the accent.
-     --violet / --orange keep their old names so the script works unchanged: --violet = primary, --orange = accent text. */
+  /* Neutral palette: light grey ground, white cards, one UI accent (--violet keeps its old name so the script works unchanged)
+     and one deal colour for prices, discounts and map pins. The system font keeps the app native and fast. */
   :root {
-    --ink:#1e2b27; --mut:#5c6862; --faint:#8d958f; --line:#efe7dc; --bg:#f6f2eb; --card:#ffffff; --surface:#ffffff; --soft:#f3ede4; --soft2:#e9e1d5;
-    --violet:#1f4a41; --violet2:#2f6b5e; --on-pri:#ffffff; --lav:#e2ece7;
-    --acc:#f4a26e; --acc-soft:#fbe2cf; --orange:#a4471b; --orange2:#f4a26e; --red:#b3261e; --pink:#a4471b; --mint:#2f7d5b; --ok:#2f7d5b;
-    --brand:#1f4a41;
-    --sh:0 6px 18px rgba(60,45,25,.10); --sh2:0 2px 8px rgba(60,45,25,.08);
-    --font:"Nunito",ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    --zoom:1; --swoff:#d9d1c4;
+    --ink:#15171c; --mut:#5d636e; --faint:#9298a2; --line:#ebedf0; --bg:#f5f6f8; --card:#ffffff; --surface:#ffffff; --soft:#f1f3f5; --soft2:#e5e8ec;
+    --violet:#2563eb; --violet2:#4b7ff0; --on-pri:#ffffff; --lav:#eaf0fe;
+    --deal:#e5484d; --deal-soft:#fdecec; --deal-ink:#c4343a;
+    --acc:var(--deal); --acc-soft:var(--deal-soft); --orange:var(--deal-ink); --orange2:var(--deal); --pink:var(--deal-ink);
+    --red:#d92d20; --mint:#16a34a; --ok:#15803d; --brand:var(--violet);
+    --sh:0 4px 16px rgba(16,24,40,.08); --sh2:0 1px 4px rgba(16,24,40,.08);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --zoom:1; --swoff:#d5d9df;
   }
   [hidden] { display:none !important; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -37,29 +35,25 @@
   html,body { height:100%; }
   body {
     margin:0; font:14px/1.35 var(--font); color:var(--ink); touch-action:manipulation; font-variant-numeric:tabular-nums;
-    background:#ebe4d8; display:flex; align-items:center; justify-content:center;
+    background:#e9ebee; display:flex; align-items:center; justify-content:center;
   }
   button { font-family:inherit; }
   a { color:var(--violet); }
   :focus-visible { outline:2px solid var(--violet); outline-offset:2px; }
   .phone { position:relative; zoom:var(--zoom); width:calc(min(100vw,440px) / var(--zoom)); height:calc(100vh / var(--zoom)); height:calc(100dvh / var(--zoom)); background:var(--bg); display:flex; flex-direction:column; overflow:hidden; }
-  @media (min-width:520px) { .phone { border-radius:34px; box-shadow:0 30px 80px rgba(60,45,25,.22), 0 0 0 1px rgba(255,255,255,.6); height:calc(min(96vh,880px) / var(--zoom)); } }
+  @media (min-width:520px) { .phone { border-radius:34px; box-shadow:0 30px 80px rgba(16,24,40,.16), 0 0 0 1px rgba(255,255,255,.6); height:calc(min(96vh,880px) / var(--zoom)); } }
 
   .view { display:none; flex:1; min-height:0; flex-direction:column; }
   .view.on { display:flex; }
   svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
   /* ---------- map ---------- */
-  .mapwrap { position:relative; flex:1; min-height:0; background:#ece6dc; overflow:hidden; }
+  .mapwrap { position:relative; flex:1; min-height:0; background:#eceef1; overflow:hidden; }
   #map { position:absolute; inset:0; z-index:0; }          /* z-index:0 keeps map pins under the filter panel */
   .top { position:absolute; z-index:700; left:14px; right:14px; top:calc(14px + env(safe-area-inset-top)); display:grid; grid-template-columns:minmax(0,1fr); gap:10px; pointer-events:none; }
   .top > * { pointer-events:auto; }
   .bar { display:flex; gap:8px; align-items:center; }
 
-  /* logo: a calm pill with an accent dot */
-  .logo { flex:none; height:50px; padding:0 15px 0 14px; display:flex; align-items:center; gap:7px; font:800 18px/1 var(--font); letter-spacing:-.3px; color:#fff; background:var(--brand); border-radius:25px; box-shadow:0 6px 18px rgba(31,74,65,.25); user-select:none; -webkit-user-select:none; }
-  .logo::before { content:""; width:10px; height:10px; border-radius:50%; background:var(--acc); }
-  .logo i { font-style:normal; }
 
   .search { flex:1; min-width:0; display:flex; align-items:center; gap:8px; background:var(--surface); border-radius:25px; padding:0 14px; box-shadow:var(--sh); color:var(--mut); height:50px; }
   .search svg.i { width:18px; height:18px; stroke-width:2.2; }
@@ -79,7 +73,7 @@
   .chip.on { background:var(--violet); color:var(--on-pri); }
   .panel { display:none; background:var(--surface); border-radius:24px; padding:16px; box-shadow:var(--sh); grid-template-columns:1fr 1fr; gap:12px; max-height:calc(100dvh - 220px); overflow-y:auto; }
   .panel.on { display:grid; }
-  .panel .pcap { grid-column:1/-1; font:800 13px var(--font); color:var(--mut); margin-bottom:-4px; }
+  .panel .pcap { grid-column:1/-1; font:700 13px var(--font); color:var(--mut); margin-bottom:-4px; }
   .panel .chips { grid-column:1/-1; flex-wrap:wrap; overflow:visible; padding:0; }
   .panel .chip { background:var(--soft); box-shadow:none; }
   .panel .chip.on { background:var(--violet); color:var(--on-pri); }
@@ -90,20 +84,20 @@
   .fabs { position:absolute; z-index:500; right:14px; bottom:18px; display:grid; gap:10px; justify-items:end; }
   .fab { width:50px; height:50px; border-radius:50%; border:0; background:var(--surface); color:var(--ink); box-shadow:var(--sh); cursor:pointer; display:grid; place-items:center; padding:0; }
   .fab svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  .fab.ai { background:var(--violet); color:var(--on-pri); box-shadow:0 8px 20px rgba(31,74,65,.30); }
+  .fab.ai { background:var(--violet); color:var(--on-pri); box-shadow:0 6px 16px rgba(16,24,40,.22); }
   .ai-drawer { position:absolute; inset:0; z-index:1600; background:var(--bg); display:flex; flex-direction:column; transform:translateY(102%); transition:transform .26s cubic-bezier(.2,.8,.2,1); }
   .ai-drawer.on { transform:none; }
   .ai-head { display:flex; align-items:center; gap:10px; padding:calc(14px + env(safe-area-inset-top)) 14px 12px; }
-  .ai-head h3 { margin:0; font:800 18px var(--font); flex:1; letter-spacing:-.2px; }
+  .ai-head h3 { margin:0; font:700 18px var(--font); flex:1; letter-spacing:-.2px; }
   .ai-msgs { flex:1; min-height:0; overflow-y:auto; padding:8px 14px 12px; display:flex; flex-direction:column; gap:10px; }
   .msg { max-width:88%; padding:11px 14px; border-radius:20px; font:600 14px/1.45 var(--font); white-space:pre-line; }
   .msg.bot { align-self:flex-start; background:var(--surface); border-bottom-left-radius:6px; box-shadow:var(--sh2); }
   .msg.usr { align-self:flex-end; background:var(--violet); color:var(--on-pri); border-bottom-right-radius:6px; }
   .ai-cards { display:grid; gap:6px; margin-top:8px; }
   .ai-card { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--soft); border:0; border-radius:14px; padding:9px 11px; cursor:pointer; text-align:left; color:var(--ink); width:100%; font:inherit; }
-  .ai-card b { font:800 13px var(--font); display:block; }
+  .ai-card b { font:700 13px var(--font); display:block; }
   .ai-card small { font:600 12px var(--font); color:var(--mut); }
-  .ai-card span { font:800 14px var(--font); color:var(--ink); white-space:nowrap; }
+  .ai-card span { font:700 14px var(--font); color:var(--ink); white-space:nowrap; }
   .ai-qchips { display:flex; gap:6px; overflow-x:auto; padding:4px 14px 8px; scrollbar-width:none; }
   .ai-qchips::-webkit-scrollbar { display:none; }
   .ai-bar { display:flex; gap:8px; margin:0 14px calc(12px + env(safe-area-inset-bottom)); padding:6px; background:var(--surface); border-radius:26px; box-shadow:var(--sh2); }
@@ -116,7 +110,7 @@
   .comp-tbl tr.me-row { background:var(--lav); font-weight:700; }
   @keyframes pulseRing { 0% { box-shadow:0 0 0 0 rgba(58,110,232,.40), 0 3px 8px rgba(0,0,0,.15); } 70% { box-shadow:0 0 0 14px rgba(58,110,232,0), 0 3px 8px rgba(0,0,0,.15); } 100% { box-shadow:0 0 0 0 rgba(58,110,232,0), 0 3px 8px rgba(0,0,0,.15); } }
 
-  .fab:active, .btn:active, .chip:active, .iconbtn:active { transform:translateY(1px) scale(.98); }
+  .fab:active, .btn:active, .chip:active, .iconbtn:active, nav button:active, .menu-item:active, .prow2:active, .pcard:active { opacity:.7; }
   .maplibregl-canvas { outline:none; }
 
   /* category tiles: line icon on a soft tint (no photos in the showcase) */
@@ -125,19 +119,23 @@
   .cover.tile-ic svg { width:58px; height:58px; stroke-width:1.4; }
   .cover.big.tile-ic svg { width:84px; height:84px; stroke-width:1.3; }
 
-  /* pins (map overlay only: the base map keeps its own colours) */
-  .pin { position:relative; width:16px; height:16px; cursor:pointer; }
-  .pin .dot { width:16px; height:16px; border-radius:50%; background:#fff; border:5px solid #6f8f84; box-sizing:border-box; box-shadow:0 1px 4px rgba(0,0,0,.35); }
-  .pin.quiet .dot { border-color:#6f8f84; }
-  .pin.deal .dot { border-color:#e0824a; }
-  .pin.box .dot { border-color:#1f4a41; }
-  .pin.hh .dot { border-color:#d99a2b; }
-  .pin.top1 .dot { width:22px; height:22px; margin:-3px; border-color:#1f4a41; background:#f4a26e; }
-  .pin .lbl { position:absolute; left:100%; top:50%; transform:translateY(-50%); margin-left:6px; white-space:nowrap; font:700 13px var(--font); color:#1e2b27; text-shadow:-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff,1px 1px 0 #fff,0 0 3px #fff; pointer-events:none; }
-  .pin .lbl small { display:block; color:#a4471b; font:800 12px var(--font); }
-  .pin .lbl.hide { display:none; }
-  .dtype { display:inline-flex; align-items:center; gap:4px; font:800 12px var(--font); border-radius:10px; padding:3px 9px; margin-bottom:6px; background:var(--acc-soft); color:#8a3c17; }
-  .dtype.hh { background:#f6ead0; color:#7a5a12; }
+  /* pins: plain dots, details appear in a card after a tap */
+  .pin { width:18px; height:18px; cursor:pointer; display:grid; place-items:center; }
+  .pin .dot { width:18px; height:18px; border-radius:50%; background:var(--deal); border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.35); transition:width .15s, height .15s; }
+  .pin.quiet .dot { width:13px; height:13px; background:#8a919c; border-width:2.5px; }
+  .pin.sel .dot { width:26px; height:26px; border-width:4px; }
+  .pcard { position:absolute; z-index:600; left:12px; right:12px; bottom:12px; display:flex; align-items:center; gap:12px; text-align:left; background:var(--surface); color:var(--ink); border:0; border-radius:20px; padding:12px; box-shadow:var(--sh); cursor:pointer; font:inherit; }
+  .pcard .th { flex:none; width:52px; height:52px; border-radius:14px; display:grid; place-items:center; }
+  .pcard .mid { flex:1; min-width:0; display:grid; gap:2px; }
+  .pcard .mid b { font:700 16px/1.25 var(--font); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pcard .mid span { font:500 13px var(--font); color:var(--mut); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pcard .rt { flex:none; display:grid; justify-items:end; gap:2px; }
+  .pcard .rt b { font:700 17px var(--font); }
+  .pcard .rt i { font:700 13px var(--font); font-style:normal; color:var(--deal-ink); }
+  .pcard .chev { width:20px; height:20px; fill:none; stroke:var(--faint); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .mapwrap.card-on .fabs { bottom:100px; }
+  .dtype { display:inline-flex; align-items:center; gap:4px; font:700 12px var(--font); border-radius:10px; padding:3px 9px; margin-bottom:6px; background:var(--deal-soft); color:var(--deal-ink); }
+  .dtype.hh { background:var(--lav); color:var(--violet); }
   .dishhit { margin-top:6px; font:700 12px/1.3 var(--font); color:var(--violet); background:var(--lav); border-radius:10px; padding:5px 8px; }
   .me { width:20px; height:20px; border-radius:50%; background:#3a6ee8; border:3px solid #fff; animation:pulseRing 2.2s infinite; }
 
@@ -147,45 +145,34 @@
   .cover { position:relative; height:112px; display:grid; place-items:center; overflow:hidden; }
   .cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .cover.big { height:200px; }
-  .card .off { position:absolute; left:12px; top:12px; color:#1e2b27; font:800 13px var(--font); border-radius:12px; padding:4px 10px; background:var(--acc); }
-  .card .heart { position:absolute; right:12px; top:12px; width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.94); box-shadow:var(--sh2); cursor:pointer; display:grid; place-items:center; padding:0; color:#1e2b27; }
+  .card .off { position:absolute; left:12px; top:12px; color:#fff; font:700 13px var(--font); border-radius:12px; padding:4px 10px; background:var(--acc); }
+  .card .heart { position:absolute; right:12px; top:12px; width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.94); box-shadow:var(--sh2); cursor:pointer; display:grid; place-items:center; padding:0; color:#15171c; }
   .card .heart svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.1; stroke-linejoin:round; }
-  .card .heart.saved svg { fill:#e0824a; stroke:#e0824a; }
+  .card .heart.saved svg { fill:var(--deal); stroke:var(--deal); }
   .card .body { padding:12px 16px 16px; }
-  .card .pr { font:800 24px/1 var(--font); letter-spacing:-.5px; }
+  .card .pr { font:700 24px/1 var(--font); letter-spacing:-.5px; }
   .card .pr small { font:700 14px var(--font); color:var(--faint); text-decoration:line-through; margin-left:8px; letter-spacing:0; }
-  .card h4 { margin:8px 0 2px; font:800 16px/1.25 var(--font); }
+  .card h4 { margin:8px 0 2px; font:700 16px/1.25 var(--font); }
   .card .mt { font-size:13px; font-weight:600; color:var(--mut); }
   .card .acts { display:flex; gap:8px; margin-top:12px; align-items:center; }
-  .crown { position:absolute; left:12px; top:80px; background:var(--brand); color:#fff; font:800 11px var(--font); padding:4px 10px; border-radius:999px; }
+  .crown { position:absolute; left:12px; top:80px; background:var(--violet); color:var(--on-pri); font:700 11px var(--font); padding:4px 10px; border-radius:999px; }
   .card.ended .cover { filter:grayscale(1); opacity:.7; }
   .card.ended .pr, .card.ended h4 { opacity:.55; }
-  .ribbon { position:absolute; left:0; right:0; top:44px; text-align:center; font:800 13px var(--font); color:#fff; background:rgba(30,43,39,.78); padding:7px 0; z-index:2; }
-  .why { margin-top:12px; background:var(--soft); border-radius:18px; padding:12px 14px; font:600 12.5px/1.35 var(--font); }
-  .why .wh { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
-  .why .wh b { font:800 14px var(--font); }
-  .why .wh span { padding:3px 9px; border-radius:9px; background:var(--violet); color:var(--on-pri); font:800 12px var(--font); white-space:nowrap; }
-  .why .wr { display:grid; grid-template-columns:92px 1fr 44px; align-items:center; gap:10px; margin:5px 0; color:var(--mut); font-weight:700; }
-  .why .wr i { display:block; height:8px; border-radius:4px; background:var(--surface); overflow:hidden; }
-  .why .wr i u { display:block; height:100%; background:var(--acc); border-radius:4px; }
-  .why .wr em { font-style:normal; font-weight:800; color:var(--ink); text-align:right; white-space:nowrap; }
-  .why .wr em small { color:var(--mut); font-weight:600; }
-  .why .ml { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); color:var(--mut); }
-  .why .ml span { display:inline-block; background:var(--surface); color:var(--ink); border-radius:8px; padding:2px 8px; margin:3px 4px 0 0; font-weight:800; }
+  .ribbon { position:absolute; left:0; right:0; top:44px; text-align:center; font:700 13px var(--font); color:#fff; background:rgba(21,23,28,.78); padding:7px 0; z-index:2; }
   .mlt { width:100%; border-collapse:collapse; font:600 12px var(--font); }
   .mlt th, .mlt td { padding:7px 4px; border-bottom:1px solid var(--line); text-align:right; }
   .mlt th:first-child, .mlt td:first-child { text-align:left; }
   .mlt th { color:var(--mut); font-weight:700; font-size:11px; }
-  .mlt tr.best td { color:var(--violet); font-weight:800; }
+  .mlt tr.best td { color:var(--violet); font-weight:700; }
   .wbar { display:grid; grid-template-columns:150px 1fr 44px; gap:8px; align-items:center; padding:5px 0; font:600 12px var(--font); }
   .wbar i { position:relative; height:8px; background:var(--soft); border-radius:6px; }
   .wbar i u { position:absolute; top:0; bottom:0; border-radius:6px; background:var(--violet); }
   .wbar i u.neg { background:var(--acc); }
-  .wbar em { font-style:normal; font-weight:800; text-align:right; }
+  .wbar em { font-style:normal; font-weight:700; text-align:right; }
   .about p { margin:6px 0; font-size:13px; line-height:1.45; }
   .about .k { color:var(--mut); font-size:12px; font-weight:700; }
   .endnote { margin-top:8px; font:600 12px/1.35 var(--font); color:var(--mut); background:var(--soft); border-radius:12px; padding:8px 10px; }
-  .btn { font:800 13px var(--font); padding:10px 16px; border-radius:16px; border:0; background:var(--soft); color:var(--ink); cursor:pointer; min-height:42px; text-decoration:none; }
+  .btn { font:700 13px var(--font); padding:10px 16px; border-radius:16px; border:0; background:var(--soft); color:var(--ink); cursor:pointer; min-height:42px; text-decoration:none; }
   .btn.pri { color:var(--on-pri); background:var(--violet); }
   .btn.ghost { background:var(--soft); }
   .btn.danger { color:var(--red); background:transparent; }
@@ -194,36 +181,36 @@
 
   /* tip */
   .advice { margin:0 0 14px; background:var(--surface); border-radius:22px; padding:12px 14px; font-size:13px; font-weight:600; display:flex; gap:12px; align-items:flex-start; cursor:pointer; }
-  .advice .bot { flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; color:#8a3c17; background:var(--acc-soft); }
+  .advice .bot { flex:none; width:32px; height:32px; border-radius:50%; display:grid; place-items:center; color:var(--violet); background:var(--lav); }
   .advice .bot svg { width:16px; height:16px; fill:currentColor; stroke:none; }
-  .advice b { color:var(--ink); font-weight:800; }
+  .advice b { color:var(--ink); font-weight:700; }
   .advice > div { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; color:var(--mut); }
   .advice.open > div { -webkit-line-clamp:unset; }
 
   /* pages */
   .page { flex:1; min-height:0; overflow-y:auto; padding:calc(20px + env(safe-area-inset-top)) 16px 20px; -webkit-overflow-scrolling:touch; }
-  .page h2 { margin:0 0 4px; font:800 27px/1.1 var(--font); letter-spacing:-.6px; }
+  .page h2 { margin:0 0 4px; font:700 27px/1.1 var(--font); letter-spacing:-.6px; }
   .sub { margin:0 0 16px; color:var(--mut); font-weight:600; }
   .empty { text-align:center; padding:44px 20px; font-weight:700; color:var(--mut); }
   .empty big { display:block; font-size:34px; margin-bottom:8px; color:var(--faint); }
   .note { margin:14px 4px 0; font-size:12px; color:var(--mut); font-weight:600; }
-  .sec { margin:22px 4px 10px; font:800 13px var(--font); color:var(--mut); }
+  .sec { margin:22px 4px 10px; font:700 13px var(--font); color:var(--mut); }
 
   /* venue page */
   #place { position:absolute; inset:0; z-index:1500; background:var(--bg); transform:translateY(102%); transition:transform .28s ease; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:calc(12px + env(safe-area-inset-top)) 16px 0; }
   #place.on { transform:none; }
   #place > .cover { border-radius:28px; }
-  #place .back { position:absolute; left:28px; top:calc(24px + env(safe-area-inset-top)); z-index:3; width:44px; height:44px; border-radius:50%; border:0; background:#fff; box-shadow:var(--sh2); cursor:pointer; display:grid; place-items:center; padding:0; color:#1e2b27; }
+  #place .back { position:absolute; left:28px; top:calc(24px + env(safe-area-inset-top)); z-index:3; width:44px; height:44px; border-radius:50%; border:0; background:#fff; box-shadow:var(--sh2); cursor:pointer; display:grid; place-items:center; padding:0; color:#15171c; }
   #place .pbody { position:relative; padding:16px 2px 30px; }
-  #place h2 { margin:0; font:800 25px/1.12 var(--font); letter-spacing:-.5px; }
+  #place h2 { margin:0; font:700 25px/1.12 var(--font); letter-spacing:-.5px; }
   .rate { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 12px; }
   .emj { font-size:1.15em; line-height:1; vertical-align:-.08em; }
   .rhint { display:block; margin-top:2px; font:600 12px var(--font); color:var(--mut); }
   .ic { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
-  .tag { display:inline-flex; align-items:center; gap:5px; font:800 12.5px var(--font); background:var(--surface); color:var(--ink); border-radius:12px; padding:5px 10px; border:0; }
+  .tag { display:inline-flex; align-items:center; gap:5px; font:700 12.5px var(--font); background:var(--surface); color:var(--ink); border-radius:12px; padding:5px 10px; border:0; }
   .tag.open { color:var(--ok); }
   .tag.shut { color:var(--red); }
-  .tag.star { color:#8a3c17; background:var(--acc-soft); }
+  .tag.star { color:#8a6100; background:#fff4d6; }
   .addr { display:flex; align-items:center; gap:6px; color:var(--mut); font-weight:600; margin:6px 0 0; }
   .prow { display:flex; gap:8px; margin-bottom:6px; }
   .prow .btn, .prow a.btn { flex:1; text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap; font-size:14px; min-height:48px; background:var(--surface); color:var(--ink); border-radius:18px; }
@@ -231,36 +218,36 @@
   .plist { background:var(--surface); border-radius:22px; padding:2px 16px; }
   .plist .r { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); font-weight:700; }
   .plist .r:last-child { border:0; }
-  .plist .r span:last-child { white-space:nowrap; font-weight:800; }
+  .plist .r span:last-child { white-space:nowrap; font-weight:700; }
   .plist .r s { color:var(--faint); font-weight:600; margin-right:6px; }
-  .plist .gh { font:800 11px var(--font); letter-spacing:.6px; text-transform:uppercase; color:var(--mut); padding:14px 0 2px; border:0; }
+  .plist .gh { font:700 11px var(--font); letter-spacing:.6px; text-transform:uppercase; color:var(--mut); padding:14px 0 2px; border:0; }
 
   /* profile */
   .hero { background:var(--surface); border-radius:28px; padding:24px 18px 20px; text-align:center; }
-  .ava { position:relative; width:84px; height:84px; margin:0 auto; border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; font:800 34px var(--font); cursor:pointer; box-shadow:0 0 0 4px var(--acc-soft); }
+  .ava { position:relative; width:84px; height:84px; margin:0 auto; border-radius:50%; background:var(--violet); color:var(--on-pri); display:grid; place-items:center; font:700 34px var(--font); cursor:pointer; box-shadow:0 0 0 4px var(--lav); }
   .ava img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; }
-  .ava .edit { position:absolute; right:-2px; bottom:-2px; width:28px; height:28px; border-radius:50%; background:var(--acc); border:3px solid var(--surface); display:grid; place-items:center; }
-  .ava .edit svg { width:13px; height:13px; stroke:#1e2b27; stroke-width:2.4; }
-  .hero h3 { margin:14px 0 0; font:800 20px var(--font); display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+  .ava .edit { position:absolute; right:-2px; bottom:-2px; width:28px; height:28px; border-radius:50%; background:var(--ink); border:3px solid var(--surface); display:grid; place-items:center; }
+  .ava .edit svg { width:13px; height:13px; stroke:#fff; stroke-width:2.4; }
+  .hero h3 { margin:14px 0 0; font:700 20px var(--font); display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
   .status { margin:6px 0 0; color:var(--mut); font-weight:600; }
-  .badge { display:inline-flex; align-items:center; gap:4px; font:800 11px var(--font); letter-spacing:.4px; text-transform:uppercase; padding:4px 9px; border-radius:9px; color:#fff; background:var(--mut); }
+  .badge { display:inline-flex; align-items:center; gap:4px; font:700 11px var(--font); letter-spacing:.4px; text-transform:uppercase; padding:4px 9px; border-radius:9px; color:#fff; background:var(--mut); }
   .badge svg { width:11px; height:11px; fill:currentColor; stroke:none; }
-  .badge.admin { background:#8a3c17; } .badge.mod { background:var(--brand); } .badge.business { background:var(--ok); }
-  .badge.legend { background:var(--acc); color:#1e2b27; } .badge.user { background:var(--soft2); color:var(--mut); }
+  .badge.admin { background:var(--ink); } .badge.mod { background:var(--violet); } .badge.business { background:var(--ok); }
+  .badge.legend { background:var(--deal); color:#fff; } .badge.user { background:var(--soft2); color:var(--mut); }
   .level { margin:14px 4px 0; text-align:left; }
   .level .lt { display:flex; justify-content:space-between; font:700 12px var(--font); color:var(--mut); margin-bottom:6px; }
   .level .bar2 { height:8px; border-radius:99px; background:var(--soft2); overflow:hidden; }
-  .level .bar2 i { display:block; height:100%; border-radius:99px; background:var(--acc); }
+  .level .bar2 i { display:block; height:100%; border-radius:99px; background:var(--violet); }
   .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0 0; }
   .stat { background:var(--soft); border-radius:18px; padding:12px 6px; text-align:center; }
-  .stat b { display:block; font:800 22px var(--font); }
+  .stat b { display:block; font:700 22px var(--font); }
   .stat span { font-size:11px; font-weight:700; color:var(--mut); }
   .ach { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
   .ach div { background:var(--surface); border-radius:20px; padding:12px 6px; text-align:center; font:700 11px/1.25 var(--font); color:var(--ink); }
   .ach div em { display:block; font-style:normal; font-size:26px; margin-bottom:4px; }
   .ach div.lock { opacity:.45; filter:grayscale(1); }
   .menu-list { margin-top:12px; background:var(--surface); border-radius:22px; padding:0 16px; }
-  .menu-item { padding:15px 0; font-weight:800; display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; border-bottom:1px solid var(--line); color:var(--ink); text-decoration:none; }
+  .menu-item { padding:15px 0; font-weight:500; display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; border-bottom:1px solid var(--line); color:var(--ink); text-decoration:none; }
   .menu-item:last-child { border-bottom:0; }
   .menu-item[hidden] + .menu-item, .menu-list > .menu-item:first-child { border-top:0; }
   .menu-item.danger { color:var(--red); }
@@ -276,11 +263,11 @@
   .sys .bad::before { background:var(--red); }
   .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .tile { background:var(--surface); border-radius:20px; padding:14px; }
-  .tile b { display:block; font:800 24px var(--font); } .tile span { font-size:12px; color:var(--mut); font-weight:700; }
+  .tile b { display:block; font:700 24px var(--font); } .tile span { font-size:12px; color:var(--mut); font-weight:700; }
 
   /* settings */
   .set { background:var(--surface); border-radius:22px; padding:4px 16px; }
-  .set .row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--line); font-weight:800; }
+  .set .row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--line); font-weight:700; }
   .set .row:last-child { border:0; }
   .seg { display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end; background:var(--soft); border-radius:14px; padding:3px; }
   .seg .btn { padding:6px 10px; min-height:32px; border-radius:11px; background:transparent; font-size:12.5px; }
@@ -289,6 +276,19 @@
   .sw::after { content:""; position:absolute; left:3px; top:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 2px 4px rgba(0,0,0,.2); transition:left .15s; }
   .sw[aria-checked="true"] { background:var(--violet); }
   .sw[aria-checked="true"]::after { left:23px; }
+  .shead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; }
+  .shead h2 { margin:0; }
+  .lvbtn { box-shadow:var(--sh2); }
+  .lvbtn svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .lvbtn[aria-pressed="true"] { background:var(--violet); color:var(--on-pri); }
+  .menu-item .lead { width:22px; height:22px; stroke:var(--mut); margin-right:2px; }
+  .menu-item .lbl { flex:1; min-width:0; }
+  .menu-item .val { color:var(--mut); font-weight:600; white-space:nowrap; }
+  .picklist { display:grid; gap:4px; margin:4px 0; }
+  .picklist button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; border:0; background:var(--soft); color:var(--ink); border-radius:14px; padding:14px 16px; font:700 16px var(--font); cursor:pointer; text-align:left; }
+  .picklist button.on { background:var(--lav); color:var(--violet); }
+  .picklist button svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; visibility:hidden; }
+  .picklist button.on svg { visibility:visible; }
   .topback { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
   .topback button { width:42px; height:42px; border-radius:50%; border:0; background:var(--surface); box-shadow:var(--sh2); cursor:pointer; display:grid; place-items:center; padding:0; color:var(--ink); }
   .topback h2 { margin:0; }
@@ -299,40 +299,39 @@
   .err { font-weight:700; color:var(--red); min-height:1em; }
   .btns { display:flex; gap:10px; margin-top:4px; }
   .fine { margin:0; font:600 12px/1.45 var(--font); color:var(--mut); }
-  .fine a { font-weight:800; }
+  .fine a { font-weight:700; }
 
-  /* nav: a floating white pill, the active tab is filled */
-  nav { flex:none; display:flex; gap:4px; background:var(--surface); margin:6px 14px calc(10px + env(safe-area-inset-bottom)); padding:6px; border-radius:26px; box-shadow:0 8px 24px rgba(60,45,25,.10); position:relative; z-index:700; }
-  nav button { flex:1 1 0; min-width:0; border:0; background:transparent; padding:0 10px; min-height:52px; font:800 14px var(--font); color:var(--mut); cursor:pointer; display:flex; gap:8px; align-items:center; justify-content:center; border-radius:20px; transition:background-color .2s; }
-  nav button svg { flex:none; width:23px; height:23px; stroke-width:2; }
-  nav button span { display:none; white-space:nowrap; }
+  /* nav: icons only, the active tab gets a tinted pill */
+  nav { flex:none; display:flex; gap:4px; background:var(--surface); margin:6px 14px calc(10px + env(safe-area-inset-bottom)); padding:6px; border-radius:24px; box-shadow:0 6px 20px rgba(16,24,40,.10); position:relative; z-index:700; }
+  nav button { flex:1 1 0; min-width:0; border:0; background:transparent; min-height:50px; color:var(--mut); cursor:pointer; display:grid; place-items:center; border-radius:18px; padding:0; }
+  nav button svg { width:24px; height:24px; stroke-width:2; }
   nav button[hidden] { display:none; }
-  nav button.on { flex:0 0 auto; padding:0 20px 0 18px; background:var(--violet); color:var(--on-pri); }   /* the active pill is as wide as its name */
-  nav button.on span { display:inline; }
+  nav button.on { background:var(--lav); color:var(--violet); }
 
-  dialog { zoom:var(--zoom); border:0; border-radius:28px; padding:22px; width:min(400px,92vw); box-shadow:0 30px 70px rgba(30,43,39,.25); background:var(--surface); color:var(--ink); }
-  dialog::backdrop { background:rgba(30,43,39,.45); backdrop-filter:blur(3px); }
+  dialog { zoom:var(--zoom); border:0; border-radius:28px; padding:22px; width:min(400px,92vw); box-shadow:0 30px 70px rgba(16,24,40,.22); background:var(--surface); color:var(--ink); }
+  dialog::backdrop { background:rgba(15,17,21,.45); backdrop-filter:blur(3px); }
   dialog form { display:grid; gap:12px; }
-  dialog h3 { margin:0 0 2px; font:800 21px var(--font); letter-spacing:-.3px; }
-  .toast { position:absolute; z-index:2500; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translate(-50%,20px); opacity:0; pointer-events:none; background:#1e2b27; color:#fff; font:700 14px/1.35 var(--font); padding:12px 18px; border-radius:18px; box-shadow:0 10px 28px rgba(0,0,0,.25); transition:transform .22s, opacity .22s; width:max-content; max-width:min(88%,360px); text-align:center; }
+  dialog form p { margin:0; line-height:1.45; }
+  dialog h3 { margin:0 0 2px; font:700 21px var(--font); letter-spacing:-.3px; }
+  .toast { position:absolute; z-index:2500; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translate(-50%,20px); opacity:0; pointer-events:none; background:#15171c; color:#fff; font:700 14px/1.35 var(--font); padding:12px 18px; border-radius:18px; box-shadow:0 10px 28px rgba(0,0,0,.25); transition:transform .22s, opacity .22s; width:max-content; max-width:min(88%,360px); text-align:center; }
   .toast.on { transform:translate(-50%,0); opacity:1; }
 
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 
   .ptabs { display:flex; gap:4px; overflow-x:auto; background:var(--soft2); border-radius:18px; padding:4px; margin:8px 0 14px; scrollbar-width:none; }
   .ptabs::-webkit-scrollbar { display:none; }
-  .ptab { flex:1 0 auto; white-space:nowrap; border:0; background:transparent; font:800 13px var(--font); color:var(--mut); padding:9px 12px; border-radius:14px; cursor:pointer; display:flex; gap:6px; align-items:center; justify-content:center; }
+  .ptab { flex:1 0 auto; white-space:nowrap; border:0; background:transparent; font:700 13px var(--font); color:var(--mut); padding:9px 12px; border-radius:14px; cursor:pointer; display:flex; gap:6px; align-items:center; justify-content:center; }
   .ptab.on { background:var(--surface); color:var(--ink); box-shadow:var(--sh2); }
   .mphoto { margin-top:12px; }
   .mphoto small { display:block; margin:0 2px 6px; font-weight:700; color:var(--mut); }
   .mphoto img { width:100%; display:block; border-radius:20px; }
   .ptab i { font-style:normal; background:var(--soft2); color:var(--mut); border-radius:99px; font-size:11px; padding:1px 7px; }
-  .ptab.on i { background:var(--acc-soft); color:#8a3c17; }
+  .ptab.on i { background:var(--lav); color:var(--violet); }
   .stars { color:#d99a2b; letter-spacing:1px; }
-  .okb { color:var(--ok); font-weight:800; font-size:12.5px; display:inline-flex; align-items:center; }
+  .okb { color:var(--ok); font-weight:700; font-size:12.5px; display:inline-flex; align-items:center; }
   .rev { background:var(--surface); border-radius:20px; padding:14px; margin-bottom:10px; }
   .rev .rh { display:flex; gap:10px; align-items:center; margin-bottom:6px; }
-  .rev .rav { flex:none; width:36px; height:36px; border-radius:50%; background:var(--lav); color:var(--violet); display:grid; place-items:center; font-weight:800; }
+  .rev .rav { flex:none; width:36px; height:36px; border-radius:50%; background:var(--lav); color:var(--violet); display:grid; place-items:center; font-weight:700; }
   .rev .rh small { display:block; color:var(--mut); font-weight:600; }
   .rev p { margin:0; line-height:1.45; }
   .rev .rmore { min-height:30px; padding:4px 10px; font-size:12px; background:var(--soft); }
@@ -345,7 +344,7 @@
   .dotg, .dotr { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--ok); }
   .dotr { background:var(--red); }
   .prow2 { width:100%; display:flex; align-items:center; gap:14px; text-align:left; background:var(--surface); border:0; border-radius:24px; padding:14px; cursor:pointer; margin:8px 0 6px; color:var(--ink); font:inherit; }
-  .prow2 .pr-t { flex:1; min-width:0; display:grid; gap:2px; } .prow2 b { font:800 17px var(--font); } .prow2 em { font-style:normal; color:var(--mut); font-weight:700; font-size:12px; }
+  .prow2 .pr-t { flex:1; min-width:0; display:grid; gap:2px; } .prow2 b { font:700 17px var(--font); } .prow2 em { font-style:normal; color:var(--mut); font-weight:700; font-size:12px; }
   .prow2 svg { width:20px; height:20px; fill:none; stroke:var(--faint); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
   .ava.sm { width:52px; height:52px; margin:0; font-size:21px; box-shadow:none; }
   button.level { display:block; width:calc(100% - 8px); background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; }
@@ -357,25 +356,17 @@
   @media (max-width:519px) { input, select, textarea { font-size:16px !important; } }
   @media (max-height:640px) { .cover { height:90px; } .crown { top:58px; } }
 
-  /* dark theme: tinted pine instead of black; the primary colour becomes peach with dark text */
-  html.dark { color-scheme:dark; --ink:#eef1ec; --mut:#a3b0a9; --faint:#7d8a84; --line:#2a3832; --bg:#121a17; --card:#1b2622; --surface:#1b2622; --soft:#24312c; --soft2:#2e3d37;
-    --violet:#f4a26e; --violet2:#f7b98e; --on-pri:#1b2622; --lav:#24352f; --acc-soft:#3b2a1f; --orange:#f4a26e; --red:#ff9b94; --ok:#7fd0a8; --swoff:#3a4842;
-    --sh:0 6px 18px rgba(0,0,0,.40); --sh2:0 2px 8px rgba(0,0,0,.35); }
-  html.dark body { background:#0c1210; }
-  html.dark .logo { box-shadow:0 0 0 1px rgba(255,255,255,.10), 0 6px 18px rgba(0,0,0,.4); }
-  html.dark .tile-ic { background:var(--soft); background:color-mix(in srgb, var(--c,#888) 16%, var(--surface)); color:var(--c,var(--mut)); }
-  html.dark .dtype { color:#f7c9a6; }
-  html.dark .dtype.hh { background:#3a311d; color:#f0d48a; }
-  html.dark .tag.star, html.dark .ptab.on i { color:#f7c9a6; }
-  html.dark .advice .bot { color:#f7c9a6; }
-  html.dark .card .heart, html.dark #place .back { background:rgba(27,38,34,.92); color:var(--ink); }
-  html.dark .crown { background:var(--acc); color:#1e2b27; }
-  html.dark .pin .lbl { color:#eef1ec; text-shadow:-1px -1px 0 #121a17,1px -1px 0 #121a17,-1px 1px 0 #121a17,1px 1px 0 #121a17,0 0 4px #121a17; }
-  html.dark .pin .lbl small { color:#f7b98e; }
-  html.lv { --mut:#36423d; --faint:#525d57; --line:#d9cfc1; --soft:#ece4d7; }
-  html.dark.lv { --mut:#d2d9d4; --faint:#aab4ae; --line:#3c4c45; }
-  html.lv .pin .lbl { font-weight:900; }
-  .row .sub2 { display:block; font-size:12px; font-weight:600; color:var(--mut); margin-top:2px; }
+  /* dark theme: neutral graphite */
+  html.dark { color-scheme:dark; --ink:#f1f3f5; --mut:#a3a9b4; --faint:#747b87; --line:#2a2e35; --bg:#0e1013; --card:#1a1d22; --surface:#1a1d22; --soft:#24282e; --soft2:#2e333a;
+    --violet:#5b8cff; --violet2:#7aa2ff; --on-pri:#ffffff; --lav:#1d2a47; --deal:#ff6369; --deal-soft:#3a1f22; --deal-ink:#ff8a8f; --red:#ff8a80; --ok:#5ad08a; --swoff:#3a3f48;
+    --sh:0 4px 16px rgba(0,0,0,.45); --sh2:0 1px 4px rgba(0,0,0,.4); }
+  html.dark body { background:#08090b; }
+  html.dark .tile-ic { background:var(--soft); color:var(--mut); }
+  html.dark .tag.star { background:#3a3220; color:#f2c94c; }
+  html.dark .card .heart, html.dark #place .back { background:rgba(26,29,34,.92); color:var(--ink); }
+  html.dark .pin .dot { border-color:#1a1d22; }
+  html.lv { --mut:#3a3f48; --faint:#5d636e; --line:#d5d9df; --soft:#eceef1; }
+  html.dark.lv { --mut:#d0d4da; --faint:#a3a9b4; --line:#3a3f48; }
   html.dark .maplibregl-canvas { filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.92); }
 </style>
 </head>
@@ -389,7 +380,6 @@
       <div id="map"></div>
       <div class="top">
         <div class="bar">
-          <div class="logo" id="logo" role="img" aria-label="Tiimdi">tiimdi</div>
           <label class="search">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input id="q" type="search" data-ip="search_ph" data-ia="search" autocomplete="off" autocorrect="on" autocapitalize="off" spellcheck="true" enterkeyhint="search" inputmode="search" lang="ru">
@@ -414,6 +404,7 @@
         <button class="fab ai" id="aiOpen" type="button" data-ia="assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.7 4.8 4.8 1.7-4.8 1.7L12 16.5l-1.7-4.8L5.5 10l4.8-1.7z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></button>
         <button class="fab" id="geo" type="button" data-ia="locate"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       </div>
+      <button class="pcard" id="pcard" type="button" hidden></button>
       <span id="stat" hidden></span>
     </div>
   </section>
@@ -446,25 +437,22 @@
   <!-- SETTINGS TAB (gear): profile row, settings, help and legal -->
   <section class="view" id="v-settings">
     <div class="page">
-      <h2 data-i="nav_settings"></h2>
+      <div class="shead"><h2 data-i="nav_settings"></h2><button class="iconbtn lvbtn" id="lvBtn" type="button" aria-pressed="false" data-ia="s_lv"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="14.5" r="3.6"/><circle cx="17.5" cy="14.5" r="3.6"/><path d="M10.1 14.2c1.2-.9 2.6-.9 3.8 0M2.9 14.2 4.6 8M21.1 14.2 19.4 8"/></svg></button></div>
       <button class="prow2" id="prow" type="button"><span class="ava sm" id="srAva"></span><span class="pr-t"><b id="srName"></b><em id="srSub"></em></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-      <div class="sec" data-i="s_general"></div>
-      <div class="set">
-        <div class="row"><span data-i="s_lang"></span><div class="seg" id="segLang"><button class="btn" data-lang="ru">Рус</button><button class="btn" data-lang="kk">Қаз</button><button class="btn" data-lang="en">Eng</button></div></div>
-        <div class="row"><span data-i="s_theme"></span><div class="seg" id="segTheme"><button class="btn" data-theme="auto" data-i="th_auto"></button><button class="btn" data-theme="light" data-i="th_light"></button><button class="btn" data-theme="dark" data-i="th_dark"></button></div></div>
-      </div>
-      <div class="sec" data-i="s_access"></div>
-      <div class="set">
-        <div class="row"><span><span data-i="s_lv"></span><span class="sub2" data-i="s_lv_sub"></span></span><button class="sw" id="swLv" role="switch" aria-checked="false" data-ia="s_lv"></button></div>
-      </div>
-      <div class="sec" data-i="s_help"></div>
       <div class="menu-list">
-        <div class="menu-item" id="setSupport" role="button" tabindex="0"><span data-i="m_support"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
-        <div class="menu-item" id="setAbout" role="button" tabindex="0"><span data-i="m_about"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
-        <a class="menu-item" href="/privacy" target="_blank" rel="noopener"><span data-i="m_privacy"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
-        <a class="menu-item" href="/terms" target="_blank" rel="noopener"><span data-i="m_terms"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+        <div class="menu-item" id="setLang" role="button" tabindex="0"><svg class="lead" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span class="lbl" data-i="s_lang"></span><span class="val" id="langVal"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
+        <div class="menu-item" id="setTheme" role="button" tabindex="0"><svg class="lead" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span class="lbl" data-i="s_theme"></span><span class="val" id="themeVal"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
       </div>
-      <p class="credit" id="verCredit">Tiimdi 0.25 · <span data-i="map_credit"></span> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap</p>
+      <div class="menu-list" id="supList" hidden>
+        <a class="menu-item" id="supTg" target="_blank" rel="noopener" hidden><svg class="lead" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11l6 2.5M21 4l-3 16-9-6.5M21 4 9 13.5V19l3-3.2"/></svg><span class="lbl" data-i="m_tg"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+        <a class="menu-item" id="supWa" target="_blank" rel="noopener" hidden><svg class="lead" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.5 19z"/><path d="M9 9.5c.3 2 2.5 4.3 5 5l1.2-1.3-1.8-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-1.8z"/></svg><span class="lbl" data-i="m_wa"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+      </div>
+      <div class="menu-list">
+        <div class="menu-item" id="setAbout" role="button" tabindex="0"><svg class="lead" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span class="lbl" data-i="m_about"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
+        <a class="menu-item" href="/privacy" target="_blank" rel="noopener"><svg class="lead" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/></svg><span class="lbl" data-i="m_privacy"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+        <a class="menu-item" href="/terms" target="_blank" rel="noopener"><svg class="lead" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><span class="lbl" data-i="m_terms"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+      </div>
+      <p class="credit" id="verCredit">Tiimdi 0.26 · <span data-i="map_credit"></span> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap</p>
     </div>
   </section>
 
@@ -509,12 +497,11 @@
   <!-- VENUE PAGE -->
   <div id="place" aria-hidden="true"></div>
 
-  <!-- ASSISTANT AND SUPPORT -->
+  <!-- ASSISTANT -->
   <div class="ai-drawer" id="aiDrawer" aria-hidden="true">
     <div class="ai-head">
       <button class="iconbtn" id="aiClose" type="button" data-ia="back"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <h3 id="aiTitle" data-i="assistant"></h3>
-      <button class="btn" id="aiSupToggle" type="button" style="min-height:38px;padding:6px 14px;background:var(--surface)"></button>
     </div>
     <div id="aiChatPane" style="display:flex;flex-direction:column;flex:1;min-height:0">
       <div class="ai-qchips" id="aiQChips"></div>
@@ -526,33 +513,14 @@
         <button class="btn pri" type="submit" data-ia="send"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
     </div>
-    <form id="supPane" hidden style="padding:4px 16px 16px;display:grid;gap:12px;overflow-y:auto">
-      <p class="fine" data-i="sup_sub"></p>
-      <label style="display:flex;flex-direction:column;gap:5px;font:700 12px var(--font);color:var(--mut)"><span data-i="sup_topic"></span>
-        <select id="supTopic" style="font:600 14px var(--font);padding:10px 12px;border:0;border-radius:12px;background:var(--surface);color:var(--ink)">
-          <option value="general" data-i="sup_t_general"></option>
-          <option value="wrong_price" data-i="sup_t_price"></option>
-          <option value="business" data-i="sup_t_biz"></option>
-          <option value="bug" data-i="sup_t_bug"></option>
-        </select>
-      </label>
-      <label style="display:flex;flex-direction:column;gap:5px;font:700 12px var(--font);color:var(--mut)"><span data-i="sup_contact"></span>
-        <input id="supContact" maxlength="120" placeholder="@username / +7…" style="font:600 14px var(--font);padding:10px 12px;border:0;border-radius:12px;background:var(--surface);color:var(--ink)">
-      </label>
-      <label style="display:flex;flex-direction:column;gap:5px;font:700 12px var(--font);color:var(--mut)"><span data-i="sup_msg"></span>
-        <textarea id="supMsg" required minlength="3" maxlength="600" style="min-height:120px;font:600 14px var(--font);padding:10px 12px;border:0;border-radius:12px;background:var(--surface);color:var(--ink)"></textarea>
-      </label>
-      <div class="err" id="supErr"></div>
-      <div class="btns"><button type="submit" class="btn pri" style="flex:1" data-i="rev_send"></button><button type="button" class="btn" id="supBack" style="background:var(--surface)" data-i="sup_back"></button></div>
-    </form>
   </div>
 
   <nav id="nav" aria-label="Tiimdi">
-    <button data-v="map" class="on" data-ia="nav_map"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-i="nav_map"></span></button>
-    <button data-v="feed" data-ia="nav_feed"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/></svg><span data-i="nav_feed"></span></button>
-    <button data-v="saved" data-ia="nav_saved"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8C20 15.4 12 20 12 20z"/></svg><span data-i="nav_saved"></span></button>
-    <button data-v="cab" id="navCab" hidden data-ia="nav_cab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span data-i="nav_cab"></span></button>
-    <button data-v="settings" data-ia="nav_settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.14 5.05L10.33 2.55L13.67 2.55L13.86 5.05A7.2 7.2 0 0 1 15.6 5.76L17.51 4.14L19.86 6.49L18.24 8.4A7.2 7.2 0 0 1 18.95 10.14L21.45 10.33L21.45 13.67L18.95 13.86A7.2 7.2 0 0 1 18.24 15.6L19.86 17.51L17.51 19.86L15.6 18.24A7.2 7.2 0 0 1 13.86 18.95L13.67 21.45L10.33 21.45L10.14 18.95A7.2 7.2 0 0 1 8.4 18.24L6.49 19.86L4.14 17.51L5.76 15.6A7.2 7.2 0 0 1 5.05 13.86L2.55 13.67L2.55 10.33L5.05 10.14A7.2 7.2 0 0 1 5.76 8.4L4.14 6.49L6.49 4.14L8.4 5.76A7.2 7.2 0 0 1 10.14 5.05Z"/><circle cx="12" cy="12" r="3"/></svg><span data-i="nav_settings"></span></button>
+    <button data-v="map" class="on" data-ia="nav_map"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></button>
+    <button data-v="feed" data-ia="nav_feed"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/></svg></button>
+    <button data-v="saved" data-ia="nav_saved"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8C20 15.4 12 20 12 20z"/></svg></button>
+    <button data-v="cab" id="navCab" hidden data-ia="nav_cab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg></button>
+    <button data-v="settings" data-ia="nav_settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.14 5.05L10.33 2.55L13.67 2.55L13.86 5.05A7.2 7.2 0 0 1 15.6 5.76L17.51 4.14L19.86 6.49L18.24 8.4A7.2 7.2 0 0 1 18.95 10.14L21.45 10.33L21.45 13.67L18.95 13.86A7.2 7.2 0 0 1 18.24 15.6L19.86 17.51L17.51 19.86L15.6 18.24A7.2 7.2 0 0 1 13.86 18.95L13.67 21.45L10.33 21.45L10.14 18.95A7.2 7.2 0 0 1 8.4 18.24L6.49 19.86L4.14 17.51L5.76 15.6A7.2 7.2 0 0 1 5.05 13.86L2.55 13.67L2.55 10.33L5.05 10.14A7.2 7.2 0 0 1 5.76 8.4L4.14 6.49L6.49 4.14L8.4 5.76A7.2 7.2 0 0 1 10.14 5.05Z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </nav>
 </div>
 
@@ -631,19 +599,20 @@
 </dialog>
 
 <dialog id="aboutdlg">
-  <form method="dialog" style="max-height:82vh;overflow:auto">
+  <form method="dialog">
     <h3>Tiimdi</h3>
-    <p class="fine" data-i="about_lead"></p>
-    <div class="about">
-      <p><b data-i="about_how"></b></p>
-      <p data-i="about_1"></p>
-      <p data-i="about_2"></p>
-      <p data-i="about_3"></p>
-      <p data-i="about_4"></p>
-    </div>
+    <p data-i="about_lead"></p>
+    <p data-i="about_sort"></p>
     <p class="fine"><a href="/privacy" target="_blank" rel="noopener" data-i="m_privacy"></a> · <a href="/terms" target="_blank" rel="noopener" data-i="m_terms"></a></p>
-    <p class="fine">Tiimdi 0.25 · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · OpenFreeMap · MapLibre</p>
+    <p class="fine">Tiimdi 0.26 · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · OpenFreeMap · MapLibre</p>
     <div class="btns"><button type="button" class="btn pri" id="aboutClose" style="flex:1" data-i="ok"></button></div>
+  </form>
+</dialog>
+
+<dialog id="pickdlg">
+  <form method="dialog">
+    <h3 id="pickTitle"></h3>
+    <div class="picklist" id="pickList"></div>
   </form>
 </dialog>
 
@@ -733,9 +702,9 @@ async function apiFetch(url, opts = {}) {
 
 /* ================= языки ================= */
 const I18N = {
-ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Настройки', p_rev:'Отзывы', p_contacts:'Контакты', open_now:'Открыто', closed_now:'Закрыто', hours:'Часы работы', phone:'Телефон', rev_write:'Оставить отзыв', rev_ph:'Что понравилось, что нет?', rev_send:'Отправить', rev_empty:'Отзывов пока нет. Оставьте первый!', call:'Позвонить', empty_area:'Рядом пока нет заведений. Мы добавляем их по всему городу', by_value:'по выгоде', rev_ok:'Спасибо за отзыв!', rev_bad:'Отзыв содержит недопустимые слова. Измените текст и отправьте снова', rev_often:'Слишком часто. Попробуйте через минуту', rev_upd:'Отзыв обновлён', rev_once:'Один отзыв на заведение: повторная отправка заменит прежний', rev_need:'Поставьте оценку и напишите пару слов', verified:'Подтверждён', prog_hint:'Нажмите, чтобы открыть достижения', s_general:'Основное', biz_pending:'Заявка заведения на проверке:', nav_saved:'Избранное', nav_cab:'Кабинет', nav_profile:'Профиль',
+ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Настройки', p_rev:'Отзывы', p_contacts:'Контакты', open_now:'Открыто', closed_now:'Закрыто', hours:'Часы работы', phone:'Телефон', rev_write:'Оставить отзыв', rev_ph:'Что понравилось, что нет?', rev_send:'Отправить', rev_empty:'Отзывов пока нет. Оставьте первый!', call:'Позвонить', empty_area:'Рядом пока нет заведений. Мы добавляем их по всему городу', by_value:'по выгоде', rev_ok:'Спасибо за отзыв!', rev_bad:'Отзыв содержит недопустимые слова. Измените текст и отправьте снова', rev_often:'Слишком часто. Попробуйте через минуту', rev_upd:'Отзыв обновлён', rev_once:'Один отзыв на заведение: повторная отправка заменит прежний', rev_need:'Поставьте оценку и напишите пару слов', verified:'Подтверждён', prog_hint:'Нажмите, чтобы открыть достижения',  biz_pending:'Заявка заведения на проверке:', nav_saved:'Избранное', nav_cab:'Кабинет', nav_profile:'Профиль',
   search_ph:'Что хотите поесть?', radius:'Радиус, м', budget:'Бюджет, ₸', sort:'Сортировка', maxprice:'Макс. цена, ₸', reset:'Сбросить фильтры',
-  s_best:'самое выгодное', s_ml:'умный подбор (ML)', by_ml:'ML-подбор для вас', s_price:'дешевле', s_distance:'ближе', s_discount:'больше скидка',
+  s_best:'самое выгодное', s_ml:'подобрано для вас', by_ml:'подобрано для вас', s_price:'дешевле', s_distance:'ближе', s_discount:'больше скидка',
   c_all:'Все', c_cheap:'До 1000 ₸', c_box:'Боксы', c_hh:'Счастливые часы', canteen:'Столовая', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Пекарня', grocery:'Магазин', coffee:'Кофе',
   dt_box:'Сюрприз-бокс', dt_hh:'Счастливые часы', in_menu:'В меню', left_time:'Осталось',
   feed_title:'Рядом с вами', feed_sub:'Лучшие акции в вашем районе', advice:'Совет Tiimdi', advice_ai:'Совет ИИ',
@@ -752,9 +721,9 @@ ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Настройк
   s_lang:'Язык', s_theme:'Тема', th_auto:'Авто', th_light:'Светлая', th_dark:'Тёмная',
   net_err:'Нет связи с сервером. Проверьте подключение', voted:'Цена подтверждена, +1', already:'Эта цена уже подтверждена с вашего устройства', fail:'Не получилось. Попробуйте позже',
   geo_none:'Браузер не умеет определять место', geo_found:'Нашли вас', geo_fail:'Не удалось определить местоположение. Разрешите доступ в браузере или нажмите на карту, чтобы указать место', map_fail:'Карта не загрузилась. Проверьте интернет' },
-kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Баптаулар', p_rev:'Пікірлер', p_contacts:'Байланыс', open_now:'Ашық', closed_now:'Жабық', hours:'Жұмыс уақыты', phone:'Телефон', rev_write:'Пікір қалдыру', rev_ph:'Не ұнады, не ұнамады?', rev_send:'Жіберу', rev_empty:'Пікір әлі жоқ. Бірінші болыңыз!', call:'Қоңырау шалу', empty_area:'Жақын жерде әзірге мекемелер жоқ. Қала бойынша қосып жатырмыз', by_value:'тиімділігі бойынша', rev_ok:'Пікіріңізге рахмет!', rev_bad:'Пікірде рұқсат етілмеген сөздер бар. Мәтінді өзгертіп, қайта жіберіңіз', rev_often:'Тым жиі. Бір минуттан кейін қайталаңыз', rev_upd:'Пікір жаңартылды', rev_once:'Бір мекемеге бір пікір: қайта жіберсеңіз, алдыңғысы ауыстырылады', rev_need:'Баға қойып, бірер сөз жазыңыз', verified:'Расталған', prog_hint:'Жетістіктерді ашу үшін басыңыз', s_general:'Негізгі', biz_pending:'Мекеме өтініші тексеруде:', nav_saved:'Таңдаулы', nav_cab:'Кабинет', nav_profile:'Профиль',
+kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Баптаулар', p_rev:'Пікірлер', p_contacts:'Байланыс', open_now:'Ашық', closed_now:'Жабық', hours:'Жұмыс уақыты', phone:'Телефон', rev_write:'Пікір қалдыру', rev_ph:'Не ұнады, не ұнамады?', rev_send:'Жіберу', rev_empty:'Пікір әлі жоқ. Бірінші болыңыз!', call:'Қоңырау шалу', empty_area:'Жақын жерде әзірге мекемелер жоқ. Қала бойынша қосып жатырмыз', by_value:'тиімділігі бойынша', rev_ok:'Пікіріңізге рахмет!', rev_bad:'Пікірде рұқсат етілмеген сөздер бар. Мәтінді өзгертіп, қайта жіберіңіз', rev_often:'Тым жиі. Бір минуттан кейін қайталаңыз', rev_upd:'Пікір жаңартылды', rev_once:'Бір мекемеге бір пікір: қайта жіберсеңіз, алдыңғысы ауыстырылады', rev_need:'Баға қойып, бірер сөз жазыңыз', verified:'Расталған', prog_hint:'Жетістіктерді ашу үшін басыңыз',  biz_pending:'Мекеме өтініші тексеруде:', nav_saved:'Таңдаулы', nav_cab:'Кабинет', nav_profile:'Профиль',
   search_ph:'Не жегіңіз келеді?', radius:'Радиус, м', budget:'Бюджет, ₸', sort:'Сұрыптау', maxprice:'Макс. баға, ₸', reset:'Сүзгілерді тазалау',
-  s_best:'ең тиімді', s_ml:'ақылды іріктеу (ML)', by_ml:'сізге ML-іріктеу', s_price:'арзан', s_distance:'жақын', s_discount:'үлкен жеңілдік',
+  s_best:'ең тиімді', s_ml:'сізге іріктелген', by_ml:'сізге іріктелген', s_price:'арзан', s_distance:'жақын', s_discount:'үлкен жеңілдік',
   c_all:'Барлығы', c_cheap:'1000 ₸ дейін', c_box:'Бокстар', c_hh:'Бақытты сағаттар', canteen:'Асхана', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Нан-тоқаш', grocery:'Дүкен', coffee:'Кофе',
   dt_box:'Сюрприз-бокс', dt_hh:'Бақытты сағаттар', in_menu:'Мәзірде', left_time:'Қалды',
   feed_title:'Жаныңызда', feed_sub:'Ауданыңыздағы ең жақсы акциялар', advice:'Tiimdi кеңесі', advice_ai:'ЖИ кеңесі',
@@ -771,9 +740,9 @@ kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Баптаула
   s_lang:'Тіл', s_theme:'Тақырып', th_auto:'Авто', th_light:'Ашық', th_dark:'Қараңғы',
   net_err:'Серверге қосылу жоқ. Интернетті тексеріңіз', voted:'Баға расталды, +1', already:'Бұл бағаны сіз бұрын растадыңыз', fail:'Болмады. Кейінірек көріңіз',
   geo_none:'Браузер орынды анықтай алмайды', geo_found:'Тапты', geo_fail:'Орналасуды анықтау мүмкін болмады. Браузерде рұқсат беріңіз немесе картаға басып, орынды көрсетіңіз', map_fail:'Карта жүктелмеді. Интернетті тексеріңіз' },
-en:{ nav_map:'Map', nav_feed:'Nearby', nav_settings:'Settings', p_rev:'Reviews', p_contacts:'Contacts', open_now:'Open', closed_now:'Closed', hours:'Opening hours', phone:'Phone', rev_write:'Write a review', rev_ph:'What did you like, what not?', rev_send:'Send', rev_empty:'No reviews yet. Be the first!', call:'Call', empty_area:'No places nearby yet. We are adding them across the city', by_value:'by value', rev_ok:'Thanks for your review!', rev_bad:'The review contains inappropriate words. Edit the text and send again', rev_often:'Too often. Try again in a minute', rev_upd:'Review updated', rev_once:'One review per place: sending again replaces the previous one', rev_need:'Pick a rating and write a few words', verified:'Verified', prog_hint:'Tap to open achievements', s_general:'General', biz_pending:'Venue request is under review:', nav_saved:'Saved', nav_cab:'Studio', nav_profile:'Profile',
+en:{ nav_map:'Map', nav_feed:'Nearby', nav_settings:'Settings', p_rev:'Reviews', p_contacts:'Contacts', open_now:'Open', closed_now:'Closed', hours:'Opening hours', phone:'Phone', rev_write:'Write a review', rev_ph:'What did you like, what not?', rev_send:'Send', rev_empty:'No reviews yet. Be the first!', call:'Call', empty_area:'No places nearby yet. We are adding them across the city', by_value:'by value', rev_ok:'Thanks for your review!', rev_bad:'The review contains inappropriate words. Edit the text and send again', rev_often:'Too often. Try again in a minute', rev_upd:'Review updated', rev_once:'One review per place: sending again replaces the previous one', rev_need:'Pick a rating and write a few words', verified:'Verified', prog_hint:'Tap to open achievements',  biz_pending:'Venue request is under review:', nav_saved:'Saved', nav_cab:'Studio', nav_profile:'Profile',
   search_ph:'What would you like to eat?', radius:'Radius, m', budget:'Budget, ₸', sort:'Sort by', maxprice:'Max price, ₸', reset:'Reset filters',
-  s_best:'best value', s_ml:'smart pick (ML)', by_ml:'ML picks for you', s_price:'cheapest', s_distance:'closest', s_discount:'biggest discount',
+  s_best:'best value', s_ml:'picked for you', by_ml:'picked for you', s_price:'cheapest', s_distance:'closest', s_discount:'biggest discount',
   c_all:'All', c_cheap:'Under 1000 ₸', c_box:'Boxes', c_hh:'Happy hours', canteen:'Canteen', fastfood:'Fast food', cafe:'Cafe', bakery:'Bakery', grocery:'Grocery', coffee:'Coffee',
   dt_box:'Surprise box', dt_hh:'Happy hour', in_menu:'In menu', left_time:'Left',
   feed_title:'Near you', feed_sub:'Best deals in your area', advice:'Tiimdi tip', advice_ai:'AI tip',
@@ -793,56 +762,56 @@ en:{ nav_map:'Map', nav_feed:'Nearby', nav_settings:'Settings', p_rev:'Reviews',
 };
 /* v0.25 interface strings: new layout, account deletion, help and legal pages */
 const UI = {
-ru:{ f_kind:'Формат и цена', s_lv:'Режим для слабовидящих', s_lv_sub:'Крупный текст и высокий контраст', f_cats:'Категории', f_more:'Ещё фильтры', filters:'Фильтры', search:'Поиск', assistant:'Помощник', support:'Поддержка', locate:'Где я', back:'Назад',
-  s_access:'Доступность', s_help:'Помощь и правила', m_support:'Написать в поддержку', m_about:'О приложении', m_privacy:'Политика конфиденциальности', m_terms:'Условия использования', map_credit:'Карта:',
+ru:{ about_sort:'Сначала показываем самые выгодные: учитываются скидка, цена и расстояние.', m_tg:'Написать в Telegram', m_wa:'Написать в WhatsApp', lv_on:'Режим для слабовидящих включён', lv_off:'Режим для слабовидящих выключен', f_kind:'Формат и цена', s_lv:'Режим для слабовидящих',  f_cats:'Категории', f_more:'Ещё фильтры', filters:'Фильтры', search:'Поиск', assistant:'Помощник', support:'Поддержка', locate:'Где я', back:'Назад',
+     m_about:'О приложении', m_privacy:'Политика конфиденциальности', m_terms:'Условия использования', map_credit:'Карта:',
   biz_req:'Подать заявку заведения', del_acc:'Удалить аккаунт', local_note:'Без входа имя, фото и избранное хранятся только на этом устройстве.',
   ai_hello:'Здравствуйте! Спросите про блюдо или бюджет: «хочу донер», «кофе до 900 ₸», «собери обед». Я подберу варианты рядом по настоящим ценам.', ai_ph:'Например: обед до 1200 ₸', send:'Отправить',
   qchips:[['Хочу донер','Хочу донер рядом'],['До 1000 ₸','Что поесть до 1000 тг?'],['Комбо-обед','Собери мне комбо обед за 1200 тг'],['Лагман','Где есть лагман?'],['Сюрприз-боксы','Покажи сюрприз-боксы']],
-  combo:'Комбо', open_support:'Открыть форму поддержки',
-  sup_sub:'Сообщите об ошибке или неверной цене, задайте вопрос. Обращение читают модераторы.', sup_topic:'Тема', sup_t_general:'Общий вопрос', sup_t_price:'Неверная цена или акция', sup_t_biz:'Сотрудничество с заведением', sup_t_bug:'Ошибка в приложении', sup_contact:'Контакт для ответа (необязательно)', sup_msg:'Сообщение', sup_back:'К помощнику', sup_ok:'Спасибо! Обращение отправлено модераторам.', sup_sent:'Обращение отправлено',
+  combo:'Комбо',
+
   p_photo:'Выбрать фото', p_nophoto:'Убрать фото', p_name:'Имя', p_status:'Статус', p_local:'Имя, статус и фото хранятся на этом устройстве.', p_save:'Сохранить', cancel:'Отмена', ok:'Понятно',
   p_removed:'Фото будет убрано после сохранения', p_chosen:'Фото выбрано. Нажмите «Сохранить»', p_bad:'Не удалось открыть фото', p_full:'Не удалось сохранить: память браузера заполнена или отключена',
   a_login:'Вход', a_reg:'Регистрация', a_user:'Логин или email', a_email:'Email (необязательно)', a_dname:'Как к вам обращаться', a_pass:'Пароль', a_title_login:'Вход в Tiimdi', a_title_reg:'Новый аккаунт', a_go_login:'Войти', a_go_reg:'Создать аккаунт',
   login_reg:'Войти или создать аккаунт', logout:n=>`Выйти (${n})`, logged_out:'Вы вышли из аккаунта', welcome:n=>`Добро пожаловать, ${n}`, guest_tag:'без входа',
   agree:'Продолжая, вы принимаете {terms} и {privacy}.', terms_gen:'Условия использования', privacy_gen:'Политику конфиденциальности',
   del_title:'Удалить аккаунт?', del_text:'Аккаунт, избранное, оценки цен, отзывы и обращения будут удалены без возможности восстановления. Для подтверждения введите пароль.', del_go:'Удалить навсегда', deleted:'Аккаунт удалён',
-  about_lead:'Tiimdi показывает акции кафе, столовых и кофеен рядом с вами и сортирует их по выгоде.', about_how:'Как формируется подборка', about_1:'Приложение находит акции в выбранном радиусе вокруг точки на карте.', about_2:'Для каждой акции считается рейтинг выгоды: скидка, цена, расстояние и подтверждения пользователей.', about_3:'В режиме «умный подбор» модель учитывает бюджет и любимые категории. Объяснение есть в карточке акции.', about_4:'Помощник объясняет готовую подборку словами и не меняет цены.',
+  about_lead:'Tiimdi помогает найти выгодные акции кафе, столовых и кофеен рядом с вами.',
   o_title:'Добро пожаловать в Tiimdi', o_name:'Как к вам обращаться?', o_user:'Ищу выгодные места', o_biz:'Я представляю заведение', o_vname:'Название заведения', o_biz_note:'Заявка уйдёт на проверку модератору. Пока она не подтверждена, приложение работает как обычно.', o_go:'Продолжить', o_need_name:'Напишите название заведения', o_often:'Слишком много заявок, попробуйте позже', o_fail:'Не получилось отправить заявку', biz_sent:'Заявка отправлена. Модератор проверит заведение',
-  w_discount:'Скидка', w_cheap:'Цена', w_close:'Близость', w_popular:'Подтвердили', why_title:'Почему в топе', why_ml:n=>`Подбор для вас, вероятность интереса ${n}%:`,
+
   confirm_price:'Цена верна', report:'Пожаловаться', reported:'Жалоба отправлена. Отзывы этого автора скрыты', hidden_n:n=>`Скрыто отзывов: ${n}`, show_hidden:'Показать' },
-kk:{ f_kind:'Түрі және баға', s_lv:'Нашар көретіндерге арналған режим', s_lv_sub:'Ірі мәтін және жоғары контраст', f_cats:'Санаттар', f_more:'Басқа сүзгілер', filters:'Сүзгілер', search:'Іздеу', assistant:'Көмекші', support:'Қолдау', locate:'Мен қайдамын', back:'Артқа',
-  s_access:'Қолжетімділік', s_help:'Көмек және ережелер', m_support:'Қолдауға жазу', m_about:'Қосымша туралы', m_privacy:'Құпиялық саясаты', m_terms:'Пайдалану шарттары', map_credit:'Карта:',
+kk:{ about_sort:'Алдымен ең тиімділерін көрсетеміз: жеңілдік, баға және қашықтық ескеріледі.', m_tg:'Telegram-ға жазу', m_wa:'WhatsApp-қа жазу', lv_on:'Нашар көретіндерге арналған режим қосылды', lv_off:'Нашар көретіндерге арналған режим өшірілді', f_kind:'Түрі және баға', s_lv:'Нашар көретіндерге арналған режим',  f_cats:'Санаттар', f_more:'Басқа сүзгілер', filters:'Сүзгілер', search:'Іздеу', assistant:'Көмекші', support:'Қолдау', locate:'Мен қайдамын', back:'Артқа',
+     m_about:'Қосымша туралы', m_privacy:'Құпиялық саясаты', m_terms:'Пайдалану шарттары', map_credit:'Карта:',
   biz_req:'Мекеме өтінімін беру', del_acc:'Аккаунтты жою', local_note:'Кірмесеңіз, атыңыз, фото және таңдаулы тек осы құрылғыда сақталады.',
   ai_hello:'Сәлеметсіз бе! Тағам немесе бюджет туралы сұраңыз: «дөнер керек», «900 ₸ дейін кофе», «түскі ас жина». Жақын жерден нақты бағамен нұсқа табамын.', ai_ph:'Мысалы: 1200 ₸ дейін түскі ас', send:'Жіберу',
   qchips:[['Дөнер','Хочу донер рядом'],['1000 ₸ дейін','Что поесть до 1000 тг?'],['Комбо түскі ас','Собери мне комбо обед за 1200 тг'],['Лағман','Где есть лагман?'],['Сюрприз-бокстар','Покажи сюрприз-боксы']],
-  combo:'Комбо', open_support:'Қолдау формасын ашу',
-  sup_sub:'Қате немесе дұрыс емес баға туралы хабарлаңыз, сұрақ қойыңыз. Өтінішті модераторлар оқиды.', sup_topic:'Тақырып', sup_t_general:'Жалпы сұрақ', sup_t_price:'Баға немесе акция дұрыс емес', sup_t_biz:'Мекемемен серіктестік', sup_t_bug:'Қосымшадағы қате', sup_contact:'Жауапқа байланыс (міндетті емес)', sup_msg:'Хабарлама', sup_back:'Көмекшіге', sup_ok:'Рахмет! Өтініш модераторларға жіберілді.', sup_sent:'Өтініш жіберілді',
+  combo:'Комбо',
+
   p_photo:'Фото таңдау', p_nophoto:'Фотоны алып тастау', p_name:'Аты', p_status:'Мәртебе', p_local:'Аты, мәртебе және фото осы құрылғыда сақталады.', p_save:'Сақтау', cancel:'Болдырмау', ok:'Түсінікті',
   p_removed:'Сақтағаннан кейін фото алынады', p_chosen:'Фото таңдалды. «Сақтау» басыңыз', p_bad:'Фотоны ашу мүмкін болмады', p_full:'Сақтау мүмкін болмады: браузер жады толы немесе өшірулі',
   a_login:'Кіру', a_reg:'Тіркелу', a_user:'Логин немесе email', a_email:'Email (міндетті емес)', a_dname:'Сізге қалай жүгінейік', a_pass:'Құпиясөз', a_title_login:'Tiimdi-ге кіру', a_title_reg:'Жаңа аккаунт', a_go_login:'Кіру', a_go_reg:'Аккаунт ашу',
   login_reg:'Кіру немесе тіркелу', logout:n=>`Шығу (${n})`, logged_out:'Аккаунттан шықтыңыз', welcome:n=>`Қош келдіңіз, ${n}`, guest_tag:'кірмеген',
   agree:'Жалғастыра отырып, сіз {terms} мен {privacy} қабылдайсыз.', terms_gen:'Пайдалану шарттарын', privacy_gen:'Құпиялық саясатын',
   del_title:'Аккаунтты жою керек пе?', del_text:'Аккаунт, таңдаулы, баға растаулары, пікірлер мен өтініштер қалпына келтірусіз жойылады. Растау үшін құпиясөзді енгізіңіз.', del_go:'Біржола жою', deleted:'Аккаунт жойылды',
-  about_lead:'Tiimdi жақын маңдағы кафе, асхана және кофеханалардың акцияларын көрсетіп, оларды тиімділігі бойынша сұрыптайды.', about_how:'Іріктеу қалай жасалады', about_1:'Қосымша картадағы нүктенің айналасындағы радиуста акцияларды табады.', about_2:'Әр акцияға тиімділік рейтингі есептеледі: жеңілдік, баға, қашықтық және пайдаланушылар растауы.', about_3:'«Ақылды іріктеу» режимінде модель бюджет пен сүйікті санаттарды ескереді. Түсіндірме акция карточкасында бар.', about_4:'Көмекші дайын іріктеуді сөзбен түсіндіреді және бағаны өзгертпейді.',
+  about_lead:'Tiimdi жақын маңдағы кафе, асхана және кофеханалардың тиімді акцияларын табуға көмектеседі.',
   o_title:'Tiimdi-ге қош келдіңіз', o_name:'Сізге қалай жүгінейік?', o_user:'Тиімді орын іздеймін', o_biz:'Мен мекеме атынанмын', o_vname:'Мекеме атауы', o_biz_note:'Өтінім модераторға тексеруге жіберіледі. Расталғанша қосымша әдеттегідей жұмыс істейді.', o_go:'Жалғастыру', o_need_name:'Мекеме атауын жазыңыз', o_often:'Өтінім тым көп, кейінірек көріңіз', o_fail:'Өтінімді жіберу мүмкін болмады', biz_sent:'Өтінім жіберілді. Модератор мекемені тексереді',
-  w_discount:'Жеңілдік', w_cheap:'Баға', w_close:'Жақындық', w_popular:'Растады', why_title:'Неге топта', why_ml:n=>`Сізге іріктеу, қызығу ықтималдығы ${n}%:`,
+
   confirm_price:'Баға дұрыс', report:'Шағымдану', reported:'Шағым жіберілді. Бұл автордың пікірлері жасырылды', hidden_n:n=>`Жасырылған пікір: ${n}`, show_hidden:'Көрсету' },
-en:{ f_kind:'Type and price', s_lv:'Low-vision mode', s_lv_sub:'Larger text and higher contrast', f_cats:'Categories', f_more:'More filters', filters:'Filters', search:'Search', assistant:'Assistant', support:'Support', locate:'Find me', back:'Back',
-  s_access:'Accessibility', s_help:'Help and legal', m_support:'Contact support', m_about:'About the app', m_privacy:'Privacy Policy', m_terms:'Terms of Use', map_credit:'Map:',
+en:{ about_sort:'The best value comes first: we look at the discount, the price and the distance.', m_tg:'Message us on Telegram', m_wa:'Message us on WhatsApp', lv_on:'Low-vision mode is on', lv_off:'Low-vision mode is off', f_kind:'Type and price', s_lv:'Low-vision mode',  f_cats:'Categories', f_more:'More filters', filters:'Filters', search:'Search', assistant:'Assistant', support:'Support', locate:'Find me', back:'Back',
+     m_about:'About the app', m_privacy:'Privacy Policy', m_terms:'Terms of Use', map_credit:'Map:',
   biz_req:'Register a venue', del_acc:'Delete account', local_note:'Without signing in, your name, photo and saved deals stay on this device only.',
   ai_hello:'Hello! Ask about a dish or a budget: “doner nearby”, “coffee under 900 ₸”, “build me a lunch”. I will find options nearby with real prices.', ai_ph:'For example: lunch under 1200 ₸', send:'Send',
   qchips:[['Doner','Хочу донер рядом'],['Under 1000 ₸','Что поесть до 1000 тг?'],['Combo lunch','Собери мне комбо обед за 1200 тг'],['Lagman','Где есть лагман?'],['Surprise boxes','Покажи сюрприз-боксы']],
-  combo:'Combo', open_support:'Open the support form',
-  sup_sub:'Report a bug or a wrong price, or ask a question. Moderators read every message.', sup_topic:'Topic', sup_t_general:'General question', sup_t_price:'Wrong price or deal', sup_t_biz:'Partnership with a venue', sup_t_bug:'Bug in the app', sup_contact:'Contact for a reply (optional)', sup_msg:'Message', sup_back:'Back to assistant', sup_ok:'Thank you! Your message was sent to the moderators.', sup_sent:'Message sent',
+  combo:'Combo',
+
   p_photo:'Choose photo', p_nophoto:'Remove photo', p_name:'Name', p_status:'Status', p_local:'Name, status and photo are stored on this device.', p_save:'Save', cancel:'Cancel', ok:'Got it',
   p_removed:'The photo will be removed after saving', p_chosen:'Photo selected. Tap “Save”', p_bad:'Could not open the photo', p_full:'Could not save: browser storage is full or disabled',
   a_login:'Sign in', a_reg:'Sign up', a_user:'Username or email', a_email:'Email (optional)', a_dname:'Display name', a_pass:'Password', a_title_login:'Sign in to Tiimdi', a_title_reg:'New account', a_go_login:'Sign in', a_go_reg:'Create account',
   login_reg:'Sign in or create an account', logout:n=>`Sign out (${n})`, logged_out:'You signed out', welcome:n=>`Welcome, ${n}`, guest_tag:'not signed in',
   agree:'By continuing you accept the {terms} and the {privacy}.', terms_gen:'Terms of Use', privacy_gen:'Privacy Policy',
   del_title:'Delete your account?', del_text:'Your account, saved deals, price confirmations, reviews and support messages will be deleted permanently. Enter your password to confirm.', del_go:'Delete permanently', deleted:'Account deleted',
-  about_lead:'Tiimdi shows deals at cafes, canteens and coffee shops near you and sorts them by value.', about_how:'How the list is built', about_1:'The app finds deals within the chosen radius around a point on the map.', about_2:'Each deal gets a value score: discount, price, distance and confirmations from other people.', about_3:'In “smart pick” mode a model also considers your budget and favorite categories. The deal card explains the result.', about_4:'The assistant explains the ready list in words and never changes prices.',
+  about_lead:'Tiimdi helps you find good deals at cafes, canteens and coffee shops near you.',
   o_title:'Welcome to Tiimdi', o_name:'What should we call you?', o_user:'Looking for good deals', o_biz:'I represent a venue', o_vname:'Venue name', o_biz_note:'The request goes to a moderator. Until it is approved, the app works as usual.', o_go:'Continue', o_need_name:'Enter the venue name', o_often:'Too many requests, try later', o_fail:'Could not send the request', biz_sent:'Request sent. A moderator will check the venue',
-  w_discount:'Discount', w_cheap:'Price', w_close:'Distance', w_popular:'Confirmed', why_title:'Why it is on top', why_ml:n=>`Picked for you, interest probability ${n}%:`,
+
   confirm_price:'Price is right', report:'Report', reported:'Report sent. Reviews by this author are hidden', hidden_n:n=>`Hidden reviews: ${n}`, show_hidden:'Show' },
 };
 for (const l in UI) Object.assign(I18N[l], UI[l]);
@@ -868,7 +837,8 @@ const IC = {
 };
 const DEVICE = (() => { try { let d = localStorage.getItem('tiimdi_device'); if (!d) { d = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(16) + Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2)); localStorage.setItem('tiimdi_device', d); } return d; } catch (e) { return ''; } })();
 /* category tiles: soft tint + line icon (stroke colour) */
-const CAT = { canteen:['#dde8d5','#3f5a35'], fastfood:['#f6d9cf','#a4471b'], cafe:['#e3ebe6','#2f5e52'], bakery:['#f7e7b4','#7a5a12'], grocery:['#dfe8ee','#35596b'], coffee:['#eadbc8','#7a5532'] };
+const NEUTRAL = ['#f1f3f5', '#3d434d'];
+const CAT = { canteen:NEUTRAL, fastfood:NEUTRAL, cafe:NEUTRAL, bakery:NEUTRAL, grocery:NEUTRAL, coffee:NEUTRAL };
 const ICON = {
   canteen:'<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4"/>',
   fastfood:'<path d="M4 11c0-3.9 3.6-6 8-6s8 2.1 8 6z"/><path d="M3 14.5h18"/><path d="M5 17.5h14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/>',
@@ -880,7 +850,7 @@ const ICON = {
 };
 function tileIcon(d) {
   const k = d.deal_type === 'surprise_box' ? 'box' : (ICON[d.category] ? d.category : 'cafe');
-  const [c, cs] = CAT[d.category] || ['#ece6dc', '#5c6862'];
+  const [c, cs] = CAT[d.category] || NEUTRAL;
   return { svg:`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`, style:`--c:${c};--cs:${cs}` };
 }
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8C20 15.4 12 20 12 20z"/></svg>';
@@ -891,7 +861,7 @@ const NIGHT_FROM = 20, NIGHT_TO = 7;                       // авто: тёмн
 function isDark() { if (S.theme === 'dark') return true; if (S.theme === 'light') return false; const h = new Date().getHours(); return h >= NIGHT_FROM || h < NIGHT_TO; }
 function applyTheme() {
   const dark = isDark(); document.documentElement.classList.toggle('dark', dark);
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#121a17' : '#f6f2eb';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#0e1013' : '#f5f6f8';
   try { syncMapStyle(); } catch (e) {}
 }
 setInterval(() => { if (S.theme === 'auto') applyTheme(); }, 60000);   // автопереключение без перезагрузки
@@ -906,14 +876,11 @@ function applySettings() {
   document.querySelectorAll('[data-ia]').forEach(e => { e.setAttribute('aria-label', t(e.dataset.ia)); });
   $('o_terms').innerHTML = termsHTML(); $('a_terms').innerHTML = termsHTML();
   $('aiQChips').innerHTML = t('qchips').map(([label, ask]) => `<button class="chip" type="button" data-ask="${esc(ask)}">${esc(label)}</button>`).join('');
-  $('aiSupToggle').textContent = $('supPane').hidden ? t('support') : t('assistant');
-  $('aiTitle').textContent = $('supPane').hidden ? t('assistant') : t('support');
   if (typeof setAuthMode === 'function') setAuthMode(aMode, true);
   $('q').lang = S.lang;
   $('sort').innerHTML = ['best','ml','price','distance','discount'].map(k => `<option value="${k}">${t('s_' + k)}</option>`).join('');
-  document.querySelectorAll('#segLang [data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
-  document.querySelectorAll('#segTheme [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === S.theme));
-  $('swLv').setAttribute('aria-checked', !!S.lv);
+  $('langVal').textContent = LANGS[S.lang]; $('themeVal').textContent = t('th_' + S.theme);
+  $('lvBtn').setAttribute('aria-pressed', !!S.lv);
   renderChips(); renderProfile(); renderCab(); if (typeof render === 'function' && items) render(); updateStat();
 }
 const saveSettings = () => { jset('tiimdi_settings', S); applySettings(); };
@@ -921,16 +888,36 @@ function termsHTML() {             // "By continuing you accept the Terms and th
   return esc(t('agree')).replace('{terms}', `<a href="/terms" target="_blank" rel="noopener">${esc(t('terms_gen'))}</a>`)
     .replace('{privacy}', `<a href="/privacy" target="_blank" rel="noopener">${esc(t('privacy_gen'))}</a>`);
 }
-$('segLang').onclick = e => { const b = e.target.closest('[data-lang]'); if (b) { S.lang = b.dataset.lang; saveSettings(); load(); } };
-$('segTheme').onclick = e => { const b = e.target.closest('[data-theme]'); if (b) { S.theme = b.dataset.theme; saveSettings(); } };
-$('swLv').onclick = () => { S.lv = !S.lv; saveSettings(); setTimeout(() => map.resize(), 50); };
+const LANGS = { ru:'Русский', kk:'Қазақша', en:'English' };
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+function openPick(title, opts, cur, onPick) {          // a small list dialog instead of segmented controls
+  $('pickTitle').textContent = title;
+  $('pickList').innerHTML = opts.map(([v, label]) => `<button type="button" class="${v === cur ? 'on' : ''}" data-v="${v}">${esc(label)}${CHECK}</button>`).join('');
+  $('pickList').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('pickdlg').close(); onPick(b.dataset.v); };
+  $('pickdlg').showModal();
+}
+$('pickdlg').addEventListener('click', e => { if (e.target === $('pickdlg')) $('pickdlg').close(); });   // tap outside closes
+$('setLang').onclick = () => openPick(t('s_lang'), Object.entries(LANGS), S.lang, v => { S.lang = v; saveSettings(); load(); });
+$('setTheme').onclick = () => openPick(t('s_theme'), ['auto', 'light', 'dark'].map(v => [v, t('th_' + v)]), S.theme, v => { S.theme = v; saveSettings(); });
+$('lvBtn').onclick = () => { S.lv = !S.lv; saveSettings(); toast(t(S.lv ? 'lv_on' : 'lv_off')); setTimeout(() => map.resize(), 50); };
+/* support goes through messengers the operator sets in .env (SUPPORT_TELEGRAM, SUPPORT_WHATSAPP) */
+let SUPPORT = { telegram:'', whatsapp:'' };
+function supportLinks() { return [SUPPORT.telegram && ['m_tg', 'https://t.me/' + SUPPORT.telegram], SUPPORT.whatsapp && ['m_wa', 'https://wa.me/' + SUPPORT.whatsapp]].filter(Boolean); }
+function renderSupport() {
+  $('supTg').hidden = !SUPPORT.telegram; if (SUPPORT.telegram) $('supTg').href = 'https://t.me/' + SUPPORT.telegram;
+  $('supWa').hidden = !SUPPORT.whatsapp; if (SUPPORT.whatsapp) $('supWa').href = 'https://wa.me/' + SUPPORT.whatsapp;
+  $('supList').hidden = !supportLinks().length;
+}
+fetch('/app-config').then(r => r.json()).then(c => { SUPPORT = Object.assign(SUPPORT, c.support || {}); renderSupport(); }).catch(() => {});
 
 /* ================= карта: сначала плоская, 3D при приближении ================= */
-const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/liberty';     // с объёмными домами
+const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron';    // calm grey map without shop and transport icons
 const STYLE_DARK = 'https://tiles.openfreemap.org/styles/positron';     // нейтральный серый: ночью получается тёмная карта без цветных дорог
 const map = new maplibregl.Map({
   container:'map', style:isDark() ? STYLE_DARK : STYLE_LIGHT, center:[state.me[1], state.me[0]], zoom:14.6, pitch:0, bearing:0,
-  minZoom:10, maxPitch:70, attributionControl:false,
+  minZoom:10, maxPitch:60, attributionControl:false, dragRotate:false, pitchWithRotate:false, touchPitch:false,
+  fadeDuration:0, pixelRatio:Math.min(window.devicePixelRatio || 1, 2),   // lighter on old phones
   maxBounds:[[76.45, 42.95], [77.40, 43.55]],        // Алматы, Каскелен, Талгар и окрестности
 });
 let mapReady = false, mapErrShown = false, ringData = null, want3d = false;
@@ -943,7 +930,7 @@ function setRing(lat, lon, r) { ringData = circleGeo(lat, lon, r); if (mapReady 
 function addRing() {
   if (map.getSource('ring')) return;
   map.addSource('ring', { type:'geojson', data:ringData || circleGeo(state.me[0], state.me[1], 800) });
-  map.addLayer({ id:'ring-line', type:'line', source:'ring', paint:{ 'line-color':'#1f4a41', 'line-width':1.6, 'line-opacity':.55, 'line-dasharray':[2, 2] } });
+  map.addLayer({ id:'ring-line', type:'line', source:'ring', paint:{ 'line-color':'#6b7280', 'line-width':1.4, 'line-opacity':.55, 'line-dasharray':[2, 2] } });
 }
 map.on('load', () => { mapReady = true; addRing(); });
 // Some OpenFreeMap POI sprites are missing upstream; register an empty image so the console stays clean.
@@ -952,13 +939,32 @@ var mapStyleDark = null;
 function syncMapStyle() {                                   // вызывается при смене темы
   if (typeof mapReady === 'undefined' || !mapReady) return;
   const dark = isDark(); if (dark === mapStyleDark) return; mapStyleDark = dark;
+  if (STYLE_LIGHT === STYLE_DARK) return;                  // one style for both themes: dark mode only inverts the canvas
   map.setStyle(dark ? STYLE_DARK : STYLE_LIGHT); map.once('style.load', addRing);
 }
 mapStyleDark = isDark();
 map.on('error', () => { if (mapErrShown || mapReady) return; mapErrShown = true; toast(t('map_fail')); });
-map.on('zoomend', () => {                                  // вдали плоско, вблизи объёмные дома
-  const z = map.getZoom(), need = z >= 16;
-  if (need !== want3d) { want3d = need; map.easeTo({ pitch:need ? 50 : 0, bearing:need ? -12 : 0, duration:REDUCED.matches ? 0 : 700 }); }
+/* a calm base map: no shop / transport icons, flat buildings; 3D only when zoomed in close on a capable device */
+const CAN_3D = !((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+function simplifyMap() {
+  (map.getStyle().layers || []).forEach(l => {
+    if (/^(poi|airport|aerialway)/.test(l.id) || l.id === 'building-3d') map.setLayoutProperty(l.id, 'visibility', 'none');
+  });
+  if (!map.getLayer('building-3d') && map.getSource('openmaptiles')) {   // 3D houses, hidden until the user zooms in close
+    const firstLabel = (map.getStyle().layers || []).find(l => l.type === 'symbol');
+    map.addLayer({ id:'building-3d', type:'fill-extrusion', source:'openmaptiles', 'source-layer':'building', minzoom:15, layout:{ visibility:'none' },
+      paint:{ 'fill-extrusion-color':'#e4e7ec', 'fill-extrusion-height':['coalesce', ['get', 'render_height'], 6],
+        'fill-extrusion-base':['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity':0.8 } }, firstLabel && firstLabel.id);
+    map.setLight({ anchor:'viewport', intensity:0.25 });               // softer shading on the walls
+  }
+  want3d = false;
+}
+map.on('style.load', simplifyMap);
+map.on('zoomend', () => {
+  const need = CAN_3D && map.getZoom() >= 17.5;
+  if (need === want3d) return; want3d = need;
+  if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', need ? 'visible' : 'none');
+  map.easeTo({ pitch:need ? 45 : 0, duration:REDUCED.matches ? 0 : 600 });
 });
 const meEl = document.createElement('div'); meEl.className = 'me';
 const meMarker = new maplibregl.Marker({ element:meEl, anchor:'center' }).setLngLat([state.me[1], state.me[0]]).addTo(map);
@@ -1093,15 +1099,8 @@ function coverHTML(d, big) {
   const ti = tileIcon(d);
   return `<div class="cover tile-ic ${big ? 'big' : ''}" style="${ti.style}">${ti.svg}${d.venue_photo ? `<img loading="lazy" alt="" src="${esc(d.venue_photo)}" onerror="this.remove()">` : ''}</div>`;
 }
-const WHY_MAX = { discount:35, cheap:25, close:25, popular:15 };
 let mlLabels = {};
-function whyHTML(d) {
-  if (!d.score_parts || d.noDeal) return '';
-  const rows = Object.keys(WHY_MAX).map(k => { const v = d.score_parts[k] || 0; return `<div class="wr"><span>${esc(t('w_' + k))}</span><i><u style="width:${Math.min(100, Math.round(100 * v / WHY_MAX[k]))}%"></u></i><em>${v}<small> / ${WHY_MAX[k]}</small></em></div>`; }).join('');
-  const ml = (d.ml_why && d.ml_why.length) ? `<div class="ml">${esc(t('why_ml', d.ml_score))} ${d.ml_why.map(([k]) => `<span>${esc(mlLabels[k] || k)}</span>`).join('')}</div>` : '';
-  return `<div class="why"><div class="wh"><b>${esc(t('why_title'))}</b><span>${d.score} / 100</span></div>${rows}${ml}</div>`;
-}
-function cardHTML(d, { crown, ended, why } = {}) {
+function cardHTML(d, { crown, ended } = {}) {
   const isSaved = !!saved[d.id], isMenuOnly = !!d.noDeal;
   return `<article class="card ${ended ? 'ended' : ''}" data-id="${d.id}" data-venue="${d.venue_id}">
     ${ended ? `<div class="ribbon">${esc(t('ended'))}</div>` : ''}
@@ -1116,7 +1115,6 @@ function cardHTML(d, { crown, ended, why } = {}) {
       <div class="mt">${esc(d.venue_name)} · ${d.distance_m ?? '–'} ${d.distance_m != null ? 'м' : ''} · ★ ${d.rating ?? '–'}</div>
       ${dishHitsHTML(d)}
       ${ended ? `<div class="endnote">${esc(t('ended_note'))}</div>` : ''}
-      ${(why && !ended) ? whyHTML(d) : ''}
       ${isMenuOnly ? '' : `<div class="acts">${ended ? `<button class="btn" data-del="${d.id}">${esc(t('remove'))}</button>` : `<button class="btn" data-up="${d.id}">${esc(t('confirm_price'))} · ${d.upvotes}</button>`}</div>`}
     </div>
   </article>`;
@@ -1136,8 +1134,8 @@ function render() {
     const el = document.createElement('div'); el.style.zIndex = String(1000 - i);
     if (seenV[d.venue_id]) return; seenV[d.venue_id] = 1;
     const cls = d.noDeal ? 'quiet' : (d.deal_type === 'surprise_box' ? 'deal box' : d.deal_type === 'happy_hour' ? 'deal hh' : 'deal');
-    el.innerHTML = `<div class="pin ${cls} ${i === 0 && !d.noDeal ? 'top1' : ''}"><div class="dot"></div><span class="lbl">${esc(d.venue_name)}<small>${d.price} ₸${d.discount_pct ? ` · −${d.discount_pct}%` : ''}</small></span></div>`;
-    el.addEventListener('click', ev => { ev.stopPropagation(); openPlace(d, d.noDeal ? 'menu' : undefined); });
+    el.innerHTML = `<div class="pin ${cls}"><div class="dot"></div></div>`; el.setAttribute('aria-label', d.venue_name);
+    el.addEventListener('click', ev => { ev.stopPropagation(); showCard(d, el); });
     markers[d.id] = new maplibregl.Marker({ element:el, anchor:'center' }).setLngLat([d.lon, d.lat]).addTo(map); markerList.push(markers[d.id]);
   });
   /* заведения без акций: серые пины, чтобы настоящие точки были видны на карте */
@@ -1145,31 +1143,32 @@ function render() {
     const f = buildFilter(state.q);
     quiet.filter(v => !seenV[v.id] && (!state.cat || v.category === state.cat)).map(quietDeal).filter(q => !f || f(q)).forEach(q => {
       const el = document.createElement('div'); el.style.zIndex = '10';
-      el.innerHTML = `<div class="pin quiet"><div class="dot"></div><span class="lbl">${esc(q.venue_name)}</span></div>`;
-      el.addEventListener('click', ev => { ev.stopPropagation(); openPlace(q); });
+      el.innerHTML = `<div class="pin quiet"><div class="dot"></div></div>`; el.setAttribute('aria-label', q.venue_name);
+      el.addEventListener('click', ev => { ev.stopPropagation(); showCard(q, el); });
       markerList.push(new maplibregl.Marker({ element:el, anchor:'center' }).setLngLat([q.lon, q.lat]).addTo(map));
     });
   }
-  fixLabels();
+  hideCard();
   $('feed').innerHTML = list.length ? list.map((d, i) => cardHTML(d, { crown:i === 0 && !d.noDeal })).join('') : `<div class="empty">${esc(t('nothing'))}</div>`;
   renderSaved();
   const vk = list.slice(0, 5).map(d => d.id).join(',');
   if (vk && vk !== lastViewedKey) { lastViewedKey = vk; list.slice(0, 5).forEach((d, idx) => { if (!d.noDeal) trackEv('view', d.id, d.venue_id, idx, d.score); }); }
 }
-function fixLabels() {
-  requestAnimationFrame(() => {
-    const boxes = [];
-    const ov = (a, b) => !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
-    document.querySelectorAll('.pin .dot').forEach(d => boxes.push(d.getBoundingClientRect()));
-    document.querySelectorAll('.pin .lbl').forEach(l => {
-      l.classList.remove('hide');
-      const r = l.getBoundingClientRect(), own = l.parentElement.querySelector('.dot').getBoundingClientRect();
-      const clash = boxes.some(b => b !== own && ov(r, b));
-      if (clash) l.classList.add('hide'); else boxes.push(r);
-    });
-  });
+let cardDeal = null, cardPin = null;
+function showCard(d, el) {                               // tap on a pin: a short card, a second tap opens the venue
+  if (cardPin) cardPin.querySelector('.pin').classList.remove('sel');
+  cardDeal = d; cardPin = el; el.querySelector('.pin').classList.add('sel');
+  const ti = tileIcon(d), op = isOpenNow(d.venue_hours);
+  const sub = [d.title ? d.venue_name : (CAT[d.category] ? t(d.category) : ''), d.distance_m != null ? d.distance_m + ' м' : '', op === null ? '' : t(op ? 'open_now' : 'closed_now')].filter(Boolean).join(' · ');
+  $('pcard').innerHTML = `<span class="th tile-ic" style="${ti.style}">${ti.svg}</span><span class="mid"><b>${esc(d.title || d.venue_name)}</b><span>${esc(sub)}</span></span>`
+    + (d.noDeal ? CHEV : `<span class="rt"><b>${d.price} ₸</b>${d.discount_pct ? `<i>−${d.discount_pct}%</i>` : ''}</span>`);
+  $('pcard').hidden = false; document.querySelector('.mapwrap').classList.add('card-on');
 }
-map.on('moveend', fixLabels);
+function hideCard() {
+  if (cardPin) cardPin.querySelector('.pin') && cardPin.querySelector('.pin').classList.remove('sel');
+  cardDeal = null; cardPin = null; $('pcard').hidden = true; document.querySelector('.mapwrap').classList.remove('card-on');
+}
+$('pcard').onclick = () => { if (cardDeal) openPlace(cardDeal, cardDeal.noDeal ? 'menu' : undefined); };
 function renderSaved() {
   const arr = Object.values(saved).sort((a, b) => (a.ended ? 1 : 0) - (b.ended ? 1 : 0) || (b.savedAt || 0) - (a.savedAt || 0));
   $('savedList').innerHTML = arr.length ? arr.map(d => cardHTML(d, { ended:!!d.ended })).join('') : `<div class="empty"><big>♡</big>${esc(t('saved_empty'))}</div>`;
@@ -1223,7 +1222,7 @@ function paintPlace(keepScroll) {
   const tab = (k, label, n) => `<button class="ptab ${placeTab === k ? 'on' : ''}" data-ptab="${k}" type="button">${esc(label)}${n ? `<i>${n}</i>` : ''}</button>`;
   const op = isOpenNow(d.venue_hours), openTag = op === null ? '' : `<span class="tag ${op ? 'open' : 'shut'}">${esc(t(op ? 'open_now' : 'closed_now'))}</span>`;
   let body = '';
-  if (placeTab === 'deals') body = list.length ? `<div class="stack">${list.map(x => cardHTML(x, { why:true })).join('')}</div>` : `<div class="empty" style="padding:24px">${esc(t('no_deals_here'))}</div>`;
+  if (placeTab === 'deals') body = list.length ? `<div class="stack">${list.map(x => cardHTML(x)).join('')}</div>` : `<div class="empty" style="padding:24px">${esc(t('no_deals_here'))}</div>`;
   else if (placeTab === 'menu') {
     const order = ['soup','main','snack','drink','dessert','bakery','other']; let rows = '';
     (menu || []).length && order.forEach(c => { const r = menu.filter(i => i.category === c); if (r.length) rows += `<div class="r gh">${esc(t('m_' + c))}</div>` + r.map(i => `<div class="r"><span>${esc(i.name)}</span><span>${i.price} ₸</span></div>`).join(''); });
@@ -1315,6 +1314,7 @@ async function load() {
 map.on('click', e => {
   if (e.originalEvent.target.closest('.maplibregl-marker')) return;
   if ($('panel').classList.contains('on')) return $('tune').click();      // a tap outside closes the filters first
+  if (!$('pcard').hidden) return hideCard();                             // ...and the pin card
   state.me = [e.lngLat.lat, e.lngLat.lng]; load();
 });
 $('tune').onclick = () => { const on = $('panel').classList.toggle('on'); $('tune').classList.toggle('on', on); $('tune').setAttribute('aria-expanded', on); };
@@ -1501,7 +1501,6 @@ $('demoLogins').addEventListener('click', e => {
   const b = e.target.closest('[data-di]'), a = b && demoAccounts[+b.dataset.di];
   if (a) doLogin(a.username, a.password);
 });
-$('setSupport').onclick = () => openAI(true);
 $('setAbout').onclick = () => $('aboutdlg').showModal();
 $('aboutClose').onclick = () => $('aboutdlg').close();
 $('compClose').onclick = () => $('compdlg').close();
@@ -1510,22 +1509,16 @@ document.addEventListener('keydown', e => {          // menu rows act like butto
 });
 
 /* ================= ИИ-чат, комбо дня и поддержка ================= */
-function openAI(sup = false) {
+function openAI() {
   $('aiDrawer').classList.add('on');
   $('aiDrawer').setAttribute('aria-hidden', 'false');
-  $('aiChatPane').hidden = sup;
-  $('supPane').hidden = !sup;
-  $('aiSupToggle').textContent = sup ? t('assistant') : t('support');
-  $('aiTitle').textContent = sup ? t('support') : t('assistant');
 }
 function closeAI() {
   $('aiDrawer').classList.remove('on');
   $('aiDrawer').setAttribute('aria-hidden', 'true');
 }
-$('aiOpen').onclick = () => openAI(false);
+$('aiOpen').onclick = () => openAI();
 $('aiClose').onclick = closeAI;
-$('aiSupToggle').onclick = () => openAI($('supPane').hidden);
-$('supBack').onclick = () => openAI(false);
 
 function appendBotMsg(text, deals = [], dishes = [], combo = null, showSup = false) {
   const box = document.createElement('div');
@@ -1546,7 +1539,7 @@ function appendBotMsg(text, deals = [], dishes = [], combo = null, showSup = fal
     cardsHtml += '</div>';
   }
   if (showSup) {
-    cardsHtml += `<button type="button" class="btn pri" id="goSupBtn" style="margin-top:8px;width:100%">${esc(t('open_support'))}</button>`;
+    cardsHtml += supportLinks().map(([k, href]) => `<a class="btn pri" href="${href}" target="_blank" rel="noopener" style="display:block;margin-top:8px;text-align:center">${esc(t(k))}</a>`).join('');
   }
   box.innerHTML = `<div>${esc(text)}</div>${cardsHtml}`;
   $('aiMsgs').appendChild(box);
@@ -1581,7 +1574,6 @@ $('aiQChips').addEventListener('click', e => {
   if (b) askAI(b.dataset.ask);
 });
 $('aiMsgs').addEventListener('click', e => {
-  if (e.target.closest('#goSupBtn')) { openAI(true); return; }
   const db = e.target.closest('[data-aideal]');
   if (db) {
     const d = items.find(x => x.id == db.dataset.aideal);
@@ -1600,20 +1592,6 @@ $('aiMsgs').addEventListener('click', e => {
 });
 
 
-$('supPane').addEventListener('submit', async e => {
-  e.preventDefault(); $('supErr').textContent = '';
-  const r = await apiFetch('/support', {
-    method:'POST',
-    headers:{ 'content-type':'application/json', 'x-device-id':DEVICE },
-    body:JSON.stringify({ topic:$('supTopic').value, contact:$('supContact').value.trim() || null, message:$('supMsg').value.trim() }),
-  }).catch(() => null);
-  if (!r) { $('supErr').textContent = t('net_err'); return; }
-  if (!r.ok) { $('supErr').textContent = 'Ошибка: ' + ((await r.json().catch(() => ({}))).detail || r.status); return; }
-  $('supMsg').value = '';
-  openAI(false);
-  appendBotMsg(t('sup_ok'));
-  toast(t('sup_sent'));
-});
 $('authBtn').onclick = () => {
   if (authUser) {
     setToken(''); authUser = null; prof.role = 'user'; saveProf();

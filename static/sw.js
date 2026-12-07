@@ -2,7 +2,7 @@
    Static files (scripts, styles, icons) are served from the cache first, so the installed app opens fast.
    Pages go to the network first and fall back to the cached copy offline.
    API calls, map tiles and fonts are not touched: they always go to the network. */
-const VERSION = 'tiimdi-0.25.1';
+const VERSION = 'tiimdi-0.26.0';
 const SHELL = ['/', '/manifest.webmanifest', '/static/vendor/maplibre/maplibre-gl.js', '/static/vendor/maplibre/maplibre-gl.css',
   '/static/icons/icon.svg', '/static/icons/icon-192.png'];
 

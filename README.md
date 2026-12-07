@@ -1,4 +1,4 @@
-# Tiimdi.app (v0.25)
+# Tiimdi.app (v0.26)
 
 [![tests](https://github.com/bew2k/Tiimdi.app-/actions/workflows/tests.yml/badge.svg)](https://github.com/bew2k/Tiimdi.app-/actions/workflows/tests.yml)
 
@@ -6,34 +6,35 @@ Geo-aggregator of food deals in Almaty: shows nearby venue promotions on a map, 
 with a formula and a Learning-to-Rank ML model on top of it, and lets venues add their own deals (cold-start solution).
 Portfolio project, showcase version.
 
-**Stack:** Python 3.12 · FastAPI · asyncpg (raw SQL) · PostgreSQL 16 + PostGIS · Redis 7 · NumPy (ML) · PyJWT + bcrypt · Docker Compose · GitHub Actions · Postman · MapLibre GL (vector map, 3D buildings, OpenFreeMap tiles)
+**Stack:** Python 3.12 · FastAPI · asyncpg (raw SQL) · PostgreSQL 16 + PostGIS · Redis 7 · NumPy (ML) · PyJWT + bcrypt · Docker Compose · GitHub Actions · Postman · MapLibre GL (vector map, OpenFreeMap tiles, 3D buildings only up close)
 
 **Highlights**
 - PostGIS radius search (`ST_DWithin` on a GiST index), ranking formula `0.35·discount + 0.25·cheapness + 0.25·proximity + 0.15·upvotes`
 - Learning-to-Rank (v0.24): logistic regression trained with IRLS on impressions and clicks, position-bias correction, personalization by favorite category, champion/challenger against the formula, explanations on the deal card (see [ML ranking](#ml-ranking-learning-to-rank))
-- v0.25: calmer redesign (peach and pine palette, line icons, a clean map screen, icon tab bar, secondary features moved into Settings, the filter panel and the assistant) and store readiness: in-app account deletion, privacy policy and terms, report and block for reviews, security headers, installable PWA, Android app links (see [Mobile stores](#mobile-stores-v025))
+- v0.26: simpler interface: neutral palette with one accent colour and system fonts, unlabeled map pins with a small card on tap, a calm grey map that stays flat and turns 3D only when zoomed in close on capable phones, icon-only tab bar, rebuilt Settings (language and theme pickers, low-vision glasses button), support through Telegram and WhatsApp instead of an in-app form
+- v0.25: store readiness: in-app account deletion, privacy policy and terms, report and block for reviews, security headers, installable PWA, Android app links (see [Mobile stores](#mobile-stores-v025))
 - JWT auth (bcrypt) and role-based access control: `user`, `business`, `mod`, `admin`; business / moderator / admin dashboards with a moderation workflow
 - Secure-by-default setup: demo accounts off, per-install JWT secret, token revocation, demo staff accounts blocked on the public tunnel (see [Accounts and security](#accounts-and-security-v023))
 - Redis: versioned response cache, rate limits, one upvote per client per day
 - AI layer behind a provider interface (mock / OpenAI-compatible), circuit breaker, daily quota, fallback provider, Pydantic validation of model output; the AI never chooses deals, it only explains the ranked result, reads menu photos and answers chat questions from real data
 - Deal formats `regular`, `surprise_box`, `happy_hour`; dish search across venue menus; "combo for my budget" builder
 - Interaction events (impressions with context, clicks, saves, upvotes) logged and used to train the ranking model; PostGIS vs Redis benchmark, including a scale run up to 1M points
-- Single-file frontend: fuzzy search (typos, synonyms, wrong keyboard layout), ru / kk / en, accessibility settings, reviews, saved deals
-- 85 unit and API tests, no network or keys needed; GitHub Actions builds the image, runs them and smoke-tests the full stack on every push
+- Single-file frontend: fuzzy search (typos, synonyms, wrong keyboard layout), ru / kk / en, low-vision mode, reviews, saved deals
+- 87 unit and API tests, no network or keys needed; GitHub Actions builds the image, runs them and smoke-tests the full stack on every push
 
 ## Screenshots
 
 <p>
   <img src="docs/screenshots/map.png" width="24%" alt="Map with deals">
+  <img src="docs/screenshots/pin-card.png" width="24%" alt="Deal card after tapping a pin">
   <img src="docs/screenshots/venue.png" width="24%" alt="Venue page">
-  <img src="docs/screenshots/filters.png" width="24%" alt="Filters">
-  <img src="docs/screenshots/map-3d.png" width="24%" alt="3D map on zoom">
+  <img src="docs/screenshots/map-3d.png" width="24%" alt="3D map up close">
 </p>
 <p>
   <img src="docs/screenshots/dark-theme.png" width="24%" alt="Dark theme">
   <img src="docs/screenshots/feed.png" width="24%" alt="Nearby deals">
   <img src="docs/screenshots/profile-tab.png" width="24%" alt="Settings">
-  <img src="docs/screenshots/assistant.png" width="24%" alt="Assistant">
+  <img src="docs/screenshots/filters.png" width="24%" alt="Filters">
 </p>
 
 Screenshots use made-up venues and prices.
@@ -157,8 +158,8 @@ Interactive docs: `/docs` (Swagger UI).
   simulated student sessions (position-based click model) while there are few real users.
 - **Champion/challenger:** a new model goes live only if its NDCG@5 on held-out sessions is not lower than the formula's.
   Without a model, `sort=ml` returns the formula ranking.
-- **Explainability:** the venue card shows how many points each formula criterion gave and why the model lifted the deal
-  (the largest feature contributions).
+- **Explainability:** the API returns `score_parts` (points per formula criterion) and, with `sort=ml`, `ml_why`
+  (the largest feature contributions); the app only marks the order as "picked for you" and keeps the numbers out of the user's way.
 - **Experiment:** `docker compose exec api python scripts/ml_experiment.py` (5 seeds, learning curve, catalog size).
   Results and analysis: [`docs/ML.md`](docs/ML.md). On the authors' catalog of 12 real deals the model gives +6.3% NDCG@5 over the formula.
 - **Showcase note:** with the header-only CSVs there is no catalog to train on, so the app starts with the formula; add deals and
@@ -202,14 +203,16 @@ Scale run: `docker compose exec api python scripts/benchmark.py --scale` (1k to 
 
 ## Interface
 
-- Tabs: Map, Nearby (cards), Saved (finished deals turn grey and disappear after 3 days), Settings (gear: profile, language, theme, low-vision mode, help, privacy and terms); Dashboard appears only for business / moderator / admin.
-  The tab bar shows icons; the active tab also shows its name.
-- The map screen keeps only search, the filter button and two round buttons; categories, deal type, radius, budget and sorting are in the filter panel. The list of deals lives in the Nearby tab.
+- Tabs: Map, Nearby (cards), Saved (finished deals turn grey and disappear after 3 days), Settings (gear: profile, language, theme, low-vision mode, support, privacy and terms); Dashboard appears only for business / moderator / admin.
+  The tab bar shows icons only.
+- The map screen keeps only search, the filter button and two round buttons; categories, deal type, radius, budget and sorting are in the filter panel.
+  Pins carry no names or prices: tapping a pin opens a small card, tapping the card opens the venue. Searching narrows the pins. The list of deals lives in the Nearby tab.
 - Venue page with tabs: Deals, Menu, Reviews, Contacts; reviews can be left by users.
 - Search with autocorrection: typos, synonyms, wrong keyboard layout.
-- Assistant (the sparkle button on the map) with deal, dish and combo suggestions and a support form.
-- Settings: language (Russian, Kazakh, English), light/dark/auto theme, one low-vision mode (larger text and higher contrast); animations follow the system "reduce motion" setting.
-- Map: flat from afar, 3D buildings on zoom; bounded to Almaty and its surroundings.
+- Assistant (the sparkle button on the map) with deal, dish and combo suggestions.
+- Settings: language (Russian, Kazakh, English) and light/dark/auto theme open short pickers; the glasses button at the top turns on the low-vision mode (larger text and higher contrast); animations follow the system "reduce motion" setting.
+- Support: "Write in Telegram" and "Write in WhatsApp" rows appear in Settings when `SUPPORT_TELEGRAM` / `SUPPORT_WHATSAPP` are set (`GET /app-config`); there is no in-app support form.
+- Map: a calm grey style without shop and transport icons; it stays flat, and 3D buildings appear only from zoom 17.5 on phones with enough memory and cores. Old phones keep the flat map. Bounded to Almaty and its surroundings.
 - Product decisions and roles: `docs/PRODUCT.md`.
 
 ## Structure

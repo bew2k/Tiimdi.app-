@@ -678,6 +678,19 @@ class APIIntegrationTests(unittest.TestCase):
         # the blocked device cannot post new reviews
         self.assertEqual(self.client.post("/venues/16/reviews", json=review, headers=dev).status_code, 403)
 
+    def test_app_config_shows_support_contacts_only_when_set(self):
+        self._set(main, "SUPPORT_TELEGRAM", "")
+        self._set(main, "SUPPORT_WHATSAPP", "")
+        self.assertEqual(self.client.get("/app-config").json(), {"support": {"telegram": "", "whatsapp": ""}})
+        self._set(main, "SUPPORT_TELEGRAM", "tiimdi_help")
+        self._set(main, "SUPPORT_WHATSAPP", "77000000000")
+        self.assertEqual(self.client.get("/app-config").json()["support"], {"telegram": "tiimdi_help", "whatsapp": "77000000000"})
+
+    def test_csp_does_not_allow_font_cdns(self):
+        csp = self.client.get("/").headers["content-security-policy"]
+        self.assertNotIn("fonts.googleapis.com", csp)
+        self.assertNotIn("fonts.gstatic.com", csp)
+
     def test_asset_links_only_when_configured(self):
         self.assertEqual(self.client.get("/.well-known/assetlinks.json").status_code, 404)
         self._set(main, "ANDROID_PACKAGE", "app.tiimdi.twa")

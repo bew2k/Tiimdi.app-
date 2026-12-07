@@ -3,16 +3,16 @@
 Tiimdi is a web app. From v0.25 it ships everything a store build needs on the server side; the store
 packages themselves are thin native shells around the same HTTPS site. This page is the checklist.
 
-## What is already in the app (v0.25)
+## What is already in the app (v0.26)
 
 | Store requirement | Where it is |
 |---|---|
 | In-app account deletion (Apple 5.1.1(v), Google Play account deletion policy) | Settings → Profile → Delete account; `DELETE /auth/me` with the password. Removes the account, favorites, upvotes, reviews, support tickets, venue requests and account-linked events |
-| Web link to request deletion (Google Play) | `https://<your-domain>/privacy#delete` (same steps work in any browser; fallback through the support form) |
+| Web link to request deletion (Google Play) | `https://<your-domain>/privacy#delete` (same steps work in any browser; fallback through the Telegram or WhatsApp support contact) |
 | Privacy policy URL | `https://<your-domain>/privacy` (ru + en) |
 | Terms / EULA with zero tolerance for objectionable content (Apple 1.2) | `https://<your-domain>/terms`; accepted on registration and shown next to the review form |
 | UGC: filter, report, block, act within 24 h (Apple 1.2, Google Play UGC policy) | Profanity filter on reviews; "Report" on every review hides that author for the reporter at once; moderators see reports in the queue and can block the author (`POST /mod/reviews/{id}/block-author`), which hides all their reviews and locks their account |
-| Contact for users | Settings → Contact support (stored as a ticket in the moderator queue) |
+| Contact for users | Settings → Write in Telegram / Write in WhatsApp; set `SUPPORT_TELEGRAM` (username) and `SUPPORT_WHATSAPP` (phone in international format) in `.env`. The rows stay hidden until set |
 | No hidden features (Apple 2.3.1) | No secret gestures or hidden logins; staff dashboards appear only for staff roles |
 | Login | Own login and password only, so "Sign in with Apple" (Apple 4.8) is not required |
 | Security | Security headers (CSP, HSTS over HTTPS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy), bcrypt, JWT with revocation, rate limits, IPs stored only as salted hashes, event coordinates rounded to ~100 m, events kept 12 months |
@@ -53,7 +53,7 @@ for 14 days before the first production release.
 4. Store listing: privacy policy `https://<your-domain>/privacy`, account deletion URL `https://<your-domain>/privacy#delete`.
 5. **Data safety** answers for the current build:
    - Collected: approximate location (the search point, rounded to about 100 m, saved with usage events), username, optional display name
-     and optional e-mail (account), user content (reviews, support messages), app interactions (impressions, clicks, saves, upvotes).
+     and optional e-mail (account), user content (reviews), app interactions (impressions, clicks, saves, upvotes).
      The profile photo and the guest profile stay on the device.
    - Not shared with third parties for advertising; no ads; data encrypted in transit (HTTPS); users can request deletion.
 6. Content rating questionnaire: user-generated content with moderation, no purchases, no gambling.

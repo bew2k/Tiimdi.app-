@@ -60,6 +60,9 @@ services:
       # Google Play wrapper (Trusted Web Activity), see docs/STORES.md. Empty = /.well-known/assetlinks.json is off.
       ANDROID_PACKAGE: ${ANDROID_PACKAGE:-}
       ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
+      # Support contacts shown in Settings: Telegram username, WhatsApp number (empty = hidden)
+      SUPPORT_TELEGRAM: ${SUPPORT_TELEGRAM:-}
+      SUPPORT_WHATSAPP: ${SUPPORT_WHATSAPP:-}
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}

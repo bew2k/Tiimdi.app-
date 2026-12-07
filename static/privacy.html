@@ -3,17 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f2eb">
+<meta name="theme-color" content="#f5f6f8">
 <title>Политика конфиденциальности · Tiimdi</title>
 <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
 <style>
-  :root { --ink:#1e2b27; --mut:#5c6862; --line:#efe7dc; --bg:#f6f2eb; --card:#fff; --pri:#1f4a41; --acc:#f4a26e; }
-  @media (prefers-color-scheme:dark) { :root { --ink:#eef1ec; --mut:#a3b0a9; --line:#2a3832; --bg:#121a17; --card:#1b2622; --pri:#f4a26e; } }
+  :root { --ink:#15171c; --mut:#5d636e; --line:#ebedf0; --bg:#f5f6f8; --card:#fff; --pri:#2563eb; }
+  @media (prefers-color-scheme:dark) { :root { --ink:#f1f3f5; --mut:#a3a9b4; --line:#2a2e35; --bg:#0e1013; --card:#1a1d22; --pri:#5b8cff; } }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 "Nunito",ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
   main { max-width:760px; margin:0 auto; padding:28px 18px 60px; }
-  .brand { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:20px; background:#1f4a41; color:#fff; font-weight:800; text-decoration:none; }
-  .brand::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--acc); }
+  .brand { font-size:20px; font-weight:800; color:var(--ink); text-decoration:none; letter-spacing:-.3px; }
   h1 { font-size:30px; line-height:1.15; margin:22px 0 4px; letter-spacing:-.5px; }
   h2 { font-size:19px; margin:28px 0 8px; }
   .muted { color:var(--mut); }
@@ -25,7 +24,7 @@
 </head>
 <body>
 <main>
-<a class="brand" href="/">tiimdi</a>
+<a class="brand" href="/">Tiimdi</a>
 <h1>Политика конфиденциальности</h1>
 <p class="muted">Действует с 7 декабря 2026 г. · English version below</p>
 
@@ -39,7 +38,7 @@
 </section>
 
 <h2>1. Кто обрабатывает данные</h2>
-<p>Оператор сервиса Tiimdi (далее «мы») обрабатывает данные в соответствии с этой политикой и Законом Республики Казахстан «О персональных данных и их защите». Связаться с нами можно через форму «Написать в поддержку» в приложении (Настройки → Помощь и правила).</p>
+<p>Оператор сервиса Tiimdi (далее «мы») обрабатывает данные в соответствии с этой политикой и Законом Республики Казахстан «О персональных данных и их защите». Связаться с нами можно в Telegram или WhatsApp: ссылки есть в приложении (Настройки).</p>
 
 <h2>2. Какие данные мы получаем</h2>
 <p><b>Без аккаунта:</b></p>
@@ -48,7 +47,7 @@
   <li><b>Идентификатор устройства</b>: случайный код, который приложение создаёт само. По нему мы ограничиваем повторные отзывы и учитываем просмотры.</li>
   <li><b>События использования</b>: какие акции были показаны, открыты, сохранены или подтверждены, позиция в списке, радиус и бюджет поиска. Точка поиска в событиях хранится с округлением примерно до 100 м. Эти данные помогают улучшать сортировку подборки.</li>
   <li><b>Отзывы и жалобы</b>, которые вы отправляете (имя автора, оценка, текст).</li>
-  <li><b>Обращения в поддержку</b>: тема, текст и контакт для ответа, если вы его указали.</li>
+  <li><b>Сообщения в поддержку</b>: если вы пишете нам в Telegram или WhatsApp, мы видим ваше имя и номер или логин в мессенджере и текст сообщения.</li>
   <li><b>Технические данные</b>: IP-адрес используется для защиты от злоупотреблений (ограничение частоты запросов) и не хранится в открытом виде.</li>
 </ul>
 <p><b>С аккаунтом</b> дополнительно: логин, email (необязательно), отображаемое имя, пароль в виде криптографического хеша (bcrypt), избранные акции, подтверждения цен, баллы. Для заведений: заявка с названием, адресом и телефоном заведения.</p>
@@ -67,7 +66,7 @@
 <h2>4. Кому передаются данные</h2>
 <ul>
   <li><b>OpenFreeMap</b> (карта): ваше устройство загружает фрагменты карты с их серверов, поэтому они видят IP-адрес и показанный участок карты.</li>
-  <li><b>Google Fonts</b>: шрифт интерфейса загружается с серверов Google, они видят IP-адрес.</li>
+  <li><b>Telegram и WhatsApp</b>: если вы пишете нам туда, переписка проходит через эти сервисы и обрабатывается ими по их правилам.</li>
   <li><b>Поставщик ИИ</b> (если оператор подключил его): текст вопроса помощнику, бюджет и точка поиска отправляются поставщику для формулировки ответа. Без подключённого поставщика помощник работает на правилах внутри сервера.</li>
   <li><b>Хостинг-провайдер</b>, на чьих серверах работает сервис.</li>
 </ul>
@@ -78,13 +77,13 @@
   <li>данные аккаунта, избранное и отзывы: пока аккаунт существует;</li>
   <li>события использования: до 12 месяцев, затем удаляются автоматически;</li>
   <li>счётчики защиты от злоупотреблений: от минут до суток;</li>
-  <li>обращения в поддержку: пока они нужны для ответа, но не дольше существования аккаунта.</li>
+  <li>переписка с поддержкой: пока она нужна для ответа, затем мы её удаляем.</li>
 </ul>
 
 <h2 id="delete">6. Удаление аккаунта и ваши права</h2>
 <p>Вы можете в любой момент удалить аккаунт в приложении: <b>Настройки → Профиль → Удалить аккаунт</b> (нужен пароль). Удаляются аккаунт, избранное, подтверждения цен, ваши отзывы, обращения, заявки заведений и события использования, связанные с аккаунтом. Заведения и акции, которые бизнес опубликовал для всех, остаются без владельца. Данные без аккаунта хранятся на устройстве: их удаляет очистка данных приложения или браузера.</p>
-<p>Удалить аккаунт можно и без установки приложения: откройте сайт Tiimdi в любом браузере, войдите и выберите <b>Настройки → Профиль → Удалить аккаунт</b>. Если войти не получается, напишите через форму «Написать в поддержку» (Настройки → Написать в поддержку), указав логин: мы удалим аккаунт в течение 30 дней.</p>
-<p>Вы также вправе запросить сведения о своих данных, их исправление или удаление через форму поддержки.</p>
+<p>Удалить аккаунт можно и без установки приложения: откройте сайт Tiimdi в любом браузере, войдите и выберите <b>Настройки → Профиль → Удалить аккаунт</b>. Если войти не получается, напишите нам в Telegram или WhatsApp (Настройки), указав логин: мы удалим аккаунт в течение 30 дней.</p>
+<p>Вы также вправе запросить сведения о своих данных, их исправление или удаление, написав нам в Telegram или WhatsApp.</p>
 
 <h2>7. Безопасность</h2>
 <p>Соединение защищено HTTPS, пароли хранятся только в виде хеша bcrypt, доступ к служебным разделам разграничен по ролям, сервер отправляет заголовки безопасности (CSP и другие).</p>
@@ -113,17 +112,17 @@
 <p><b>With an account:</b> username, optional email, display name, password as a bcrypt hash, saved deals, price confirmations, points; for venues, the venue request with name, address and phone.</p>
 <p><b>On your device only:</b> profile name, status and photo without an account, saved deals without an account, settings, hidden review authors.</p>
 <h2>Why</h2>
-<p>To show and rank nearby deals, keep your saved deals, publish and moderate reviews, answer support messages, protect the service from abuse and improve ranking (the model learns from de-identified events).</p>
+<p>To show and rank nearby deals, keep your saved deals, publish and moderate reviews, answer your messages to support, protect the service from abuse and improve ranking (the model learns from de-identified events).</p>
 <h2>Who receives data</h2>
-<p>OpenFreeMap (map tiles: sees your IP and the map area), Google Fonts (sees your IP), an AI provider if the operator enables one (assistant questions, budget and search point), and the hosting provider. We do not sell data or share it for advertising.</p>
+<p>OpenFreeMap (map tiles: sees your IP and the map area), Telegram or WhatsApp if you message us there (under their own rules), an AI provider if the operator enables one (assistant questions, budget and search point), and the hosting provider. We do not sell data or share it for advertising.</p>
 <h2>Retention</h2>
 <p>Account data while the account exists; usage events up to 12 months, then deleted automatically; abuse counters from minutes to a day.</p>
 <h2 id="delete-en">Deletion and your rights</h2>
-<p>Delete your account any time in the app (Settings → Profile → Delete account, password required). The account, saved deals, price confirmations, your reviews, support messages, venue requests and account-linked usage events are deleted. Public venues and deals published by a business remain without an owner. No install is needed: open the Tiimdi website in any browser, log in and use the same menu. If you cannot log in, send your login through the support form (Settings → Contact support) and we will delete the account within 30 days. You can also ask for access, correction or deletion through the in-app support form.</p>
+<p>Delete your account any time in the app (Settings → Profile → Delete account, password required). The account, saved deals, price confirmations, your reviews, support messages, venue requests and account-linked usage events are deleted. Public venues and deals published by a business remain without an owner. No install is needed: open the Tiimdi website in any browser, log in and use the same menu. If you cannot log in, send us your login on Telegram or WhatsApp (links in Settings) and we will delete the account within 30 days. You can also ask there for access, correction or deletion.</p>
 <h2>Children</h2>
 <p>The service is not directed to children. If you believe a child sent us data, contact support and we will delete it.</p>
 <h2>Contact</h2>
-<p>Use “Contact support” in the app (Settings → Help and legal).</p>
+<p>Message us on Telegram or WhatsApp: the links are in the app (Settings).</p>
 </div>
 <p style="margin-top:36px"><a href="/terms">Условия использования / Terms of Use</a> · <a href="/">Открыть Tiimdi</a></p>
 </main>
