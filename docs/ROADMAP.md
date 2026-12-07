@@ -1,7 +1,7 @@
-# Tiimdi: roadmap (after v0.23)
+# Tiimdi: roadmap (after v0.24)
 
-Where the project is now: a working MVP with a map, PostGIS search, formula-based ranking, a Redis cache, JWT and roles,
-business/moderator/admin dashboards, an AI chat and menu-from-photo. Real data exists for 10 venues near the campus
+Where the project is now: a working MVP with a map, PostGIS search, formula-based ranking with an ML model on top,
+a Redis cache, JWT and roles, business/moderator/admin dashboards, an AI chat and menu-from-photo. Real data exists for 10 venues near the campus
 (not published in this repository); there are no users yet. Constraints: everything must be free, the diploma defense
 is soon, and the topic includes AI/ML.
 
@@ -13,11 +13,15 @@ The plan is split into stages in order: each stage builds on the previous one.
 
 | Task | Why | Effort |
 |---|---|---|
-| GitHub Actions: `docker compose build` + the test suite on every push | "Are the tests in CI?" is a common committee question; free for this repository | 1–2 hours |
+| ✅ Done (v0.24): GitHub Actions: image build, 79 tests and a smoke test of the full stack on every push | "Are the tests in CI?" is a common committee question; free for this repository | — |
 
 ---
 
-## Stage 1. ML ranking (a strong thesis chapter)
+## Stage 1. ML ranking (a strong thesis chapter) ✅ done in v0.24
+
+> Implemented: logistic regression (IRLS) with position-bias correction and personalization, champion/challenger,
+> `ml` sorting, explanations on the deal card, metrics in the admin dashboard. Details: [`ML.md`](ML.md).
+> Still to do: LightGBM LambdaRank and evaluation on real pilot data (stage 2).
 
 Today the order comes from the formula `0.35·discount + 0.25·cheapness + 0.25·proximity + 0.15·upvotes`, while the
 `interaction_events` table already collects impressions, clicks, saves and upvotes together with position and score.

@@ -1,20 +1,24 @@
-# Tiimdi.app (v0.23)
+# Tiimdi.app (v0.24)
 
-Geo-aggregator of food deals in Almaty: shows nearby venue promotions on a map, ranks them by "value",
-and lets venues add their own deals (cold-start solution). Portfolio project, showcase version.
+[![tests](https://github.com/bew2k/Tiimdi.app-/actions/workflows/tests.yml/badge.svg)](https://github.com/bew2k/Tiimdi.app-/actions/workflows/tests.yml)
 
-**Stack:** Python 3.12 · FastAPI · asyncpg (raw SQL) · PostgreSQL 16 + PostGIS · Redis 7 · PyJWT + bcrypt · Docker Compose · Postman · MapLibre GL (vector map, 3D buildings, OpenFreeMap tiles)
+Geo-aggregator of food deals in Almaty: shows nearby venue promotions on a map, ranks them by "value"
+with a formula and a Learning-to-Rank ML model on top of it, and lets venues add their own deals (cold-start solution).
+Portfolio project, showcase version.
+
+**Stack:** Python 3.12 · FastAPI · asyncpg (raw SQL) · PostgreSQL 16 + PostGIS · Redis 7 · NumPy (ML) · PyJWT + bcrypt · Docker Compose · GitHub Actions · Postman · MapLibre GL (vector map, 3D buildings, OpenFreeMap tiles)
 
 **Highlights**
 - PostGIS radius search (`ST_DWithin` on a GiST index), ranking formula `0.35·discount + 0.25·cheapness + 0.25·proximity + 0.15·upvotes`
+- Learning-to-Rank (v0.24): logistic regression trained with IRLS on impressions and clicks, position-bias correction, personalization by favorite category, champion/challenger against the formula, explanations on the deal card (see [ML ranking](#ml-ranking-learning-to-rank))
 - JWT auth (bcrypt) and role-based access control: `user`, `business`, `mod`, `admin`; business / moderator / admin dashboards with a moderation workflow
 - Secure-by-default setup: demo accounts off, per-install JWT secret, token revocation, demo staff accounts blocked on the public tunnel (see [Accounts and security](#accounts-and-security-v023))
 - Redis: versioned response cache, rate limits, one upvote per client per day
 - AI layer behind a provider interface (mock / OpenAI-compatible), circuit breaker, daily quota, fallback provider, Pydantic validation of model output; the AI never chooses deals, it only explains the ranked result, reads menu photos and answers chat questions from real data
 - Deal formats `regular`, `surprise_box`, `happy_hour`; dish search across venue menus; "combo for my budget" builder
-- Interaction events (impressions, clicks, saves, upvotes) logged for future learning-to-rank; PostGIS vs Redis benchmark endpoint
+- Interaction events (impressions with context, clicks, saves, upvotes) logged and used to train the ranking model; PostGIS vs Redis benchmark, including a scale run up to 1M points
 - Single-file frontend: fuzzy search (typos, synonyms, wrong keyboard layout), ru / kk / en, accessibility settings, reviews, saved deals
-- 61 unit and API tests, no network or keys needed
+- 79 unit and API tests, no network or keys needed; GitHub Actions builds the image, runs them and smoke-tests the full stack on every push
 
 ## Screenshots
 
@@ -85,7 +89,9 @@ export $(grep -v '^#' .env | xargs) && uvicorn app.main:app --reload
 
 | Method | URL | Description |
 |---|---|---|
-| GET | `/deals/nearby?lat&lon&radius&category&max_price&deal_type&sort&limit` | Deals within a radius (PostGIS `ST_DWithin`); sort = best / price / distance / discount |
+| GET | `/deals/nearby?lat&lon&radius&category&max_price&deal_type&budget&sort&limit` | Deals within a radius (PostGIS `ST_DWithin`); sort = best / ml / price / distance / discount; the `ranker` field is `formula` or `ml` |
+| GET | `/ml/model` | Active ML model: algorithm, features, weights, "formula vs model" metrics |
+| POST | `/admin/ml/train?sessions&seed&include_real` | Retrain the model (admin only); it goes live only if its NDCG@5 is not worse than the formula's |
 | GET | `/deals/trending?lat&lon` | "Trending nearby": top deals by value score |
 | GET | `/recommend?lat&lon&budget&ai=true` | "What to get for my budget" advice: rule-based, or an AI explanation with `ai=true` (`advice_source` = `ai` or `rules`) |
 | GET | `/deals/{id}` · `/venues/nearby` | Deal details (unpublished ones only for author, owner and staff) · venues within a radius |
@@ -114,7 +120,26 @@ Interactive docs: `/docs` (Swagger UI).
 2. API checks Redis; on a hit the cached response is returned (`"cached": true`)
 3. On a miss, PostGIS runs `ST_DWithin` on a GiST index (R-tree) plus `ST_Distance` in meters
 4. The API ranks results: `score = 0.35·discount + 0.25·cheapness + 0.25·proximity + 0.15·upvotes` (`app/ranking.py`)
-5. Any write (`POST`) invalidates the cache (the key version in Redis is incremented)
+5. With `sort=ml` the candidates are re-ordered by the ML model (`app/ml.py`), taking into account the user's budget, the time of day and favorite categories
+6. Any write (`POST`) invalidates the cache (the key version in Redis is incremented)
+
+## ML ranking (Learning-to-Rank)
+
+- **Model:** logistic regression of clicks, trained with Newton's method (IRLS) and L2, plain NumPy without heavy libraries.
+  11 features: discount, cheapness, within budget, proximity, popularity, rating, open now, the user's favorite category,
+  surprise box, happy hour, lunch time.
+- **Position-bias correction:** during training the display position (1–5+) enters the model as separate features; at serving
+  time every deal is scored as if it were at position 1, so the model does not learn that "the top gets more clicks".
+- **Data:** real events from `interaction_events` (an impression with context; a click/save/upvote within 30 minutes) plus
+  simulated student sessions (position-based click model) while there are few real users.
+- **Champion/challenger:** a new model goes live only if its NDCG@5 on held-out sessions is not lower than the formula's.
+  Without a model, `sort=ml` returns the formula ranking.
+- **Explainability:** the venue card shows how many points each formula criterion gave and why the model lifted the deal
+  (the largest feature contributions).
+- **Experiment:** `docker compose exec api python scripts/ml_experiment.py` (5 seeds, learning curve, catalog size).
+  Results and analysis: [`docs/ML.md`](docs/ML.md). On the authors' catalog of 12 real deals the model gives +6.3% NDCG@5 over the formula.
+- **Showcase note:** with the header-only CSVs there is no catalog to train on, so the app starts with the formula; add deals and
+  call `POST /admin/ml/train`.
 
 ## AI and what happens when it is unavailable
 
@@ -137,15 +162,19 @@ Configuration: `AI_PROVIDER=mock` (default, no keys needed) or `openai_compat` (
 ```bash
 docker compose exec api python -m unittest discover -s tests -v
 ```
-61 tests, no network or keys needed: `test_ranking.py` (formula), `test_guard.py` (circuit breaker, daily quota),
+79 tests, no network or keys needed: `test_ranking.py` (formula), `test_ml.py` (features, IRLS, position correction,
+NDCG/AUC metrics, simulator, serving), `test_guard.py` (circuit breaker, daily quota),
 `test_ai.py` (all AI failure scenarios, chat query parsing), `test_profanity.py` (review filter), `test_api.py`
-(JWT, roles, moderation, demo mode, tunnel guard, token revocation; the DB and Redis are replaced with in-memory fakes).
+(JWT, roles, moderation, demo mode, tunnel guard, token revocation, `ml` sorting, admin-only training;
+the DB and Redis are replaced with in-memory fakes).
+GitHub Actions (`.github/workflows/tests.yml`) builds the image, runs the tests and starts the full stack on every push.
 
 Postman: import `postman/tiimdi.postman_collection.json`, then Collection Runner → Run (`base_url` = `http://localhost:8000`).
 Request #0 logs in as the demo admin and saves the token for the rest, so it needs `DEMO_ACCOUNTS=1` (or put your own admin into it);
 request #19 with a photo is run manually.
 
 Performance: `docker compose exec api python scripts/benchmark.py` (or `GET /admin/benchmark` as admin) compares PostGIS + ranking with Redis cache hits and checks that the GiST index is used.
+Scale run: `docker compose exec api python scripts/benchmark.py --scale` (1k to 1M random points in a separate table, GiST vs a full scan vs Redis).
 
 ## Interface
 
@@ -161,10 +190,12 @@ Performance: `docker compose exec api python scripts/benchmark.py` (or `GET /adm
 
 ```
 app/        main.py (API) · auth.py (JWT, RBAC, demo accounts) · ai.py (AI providers, chat) · guard.py (circuit breaker, daily quota)
-            cache.py (Redis) · db.py (PostGIS, CSV seeding) · ranking.py (formula) · config.py · schema.sql
+            cache.py (Redis) · db.py (PostGIS, CSV seeding) · ranking.py (formula) · ml.py (Learning-to-Rank) · config.py · schema.sql
 static/     index.html (the whole frontend in one file) · vendor/maplibre (map library)
-data/       venues.csv, deals.csv, menu.csv (headers only)      scripts/   benchmark.py
-tests/      unittest      postman/   request collection      docs/   PRODUCT.md, ROADMAP.md
+data/       venues.csv, deals.csv, menu.csv (headers only)
+scripts/    benchmark.py (PostGIS vs Redis, --scale) · ml_experiment.py (ML experiment)
+tests/      unittest      postman/   request collection      docs/   PRODUCT.md, ML.md, ROADMAP.md
+.github/    workflows/tests.yml (CI)
 ```
 
 ## Known limitations
@@ -187,4 +218,4 @@ tests/      unittest      postman/   request collection      docs/   PRODUCT.md,
 
 ## Roadmap
 
-ML ranking trained on the logged events, a campus pilot, a Telegram bot, PWA, surprise-box reservations, CI. Details: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+A campus pilot with an A/B test of the ML ranking on real users, LightGBM LambdaRank, a Telegram bot, PWA, surprise-box reservations. Details: [`docs/ROADMAP.md`](docs/ROADMAP.md).

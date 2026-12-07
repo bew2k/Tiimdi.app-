@@ -177,6 +177,27 @@
   .card.ended .cover { filter:grayscale(1); opacity:.7; }
   .card.ended .pr, .card.ended h4 { opacity:.55; }
   .ribbon { position:absolute; left:0; right:0; top:44px; text-align:center; font:800 13px var(--font); color:#fff; background:rgba(27,27,58,.78); padding:7px 0; z-index:2; }
+  .why { margin-top:10px; background:var(--soft); border-radius:14px; padding:10px 12px; font:600 12px/1.35 var(--font); }
+  .why b { display:block; font:800 12.5px var(--font); margin-bottom:6px; }
+  .why .wr { display:grid; grid-template-columns:100px 1fr 58px; align-items:center; gap:8px; margin:4px 0; color:var(--mut); }
+  .why .wr i { display:block; height:7px; border-radius:6px; background:var(--lav); overflow:hidden; }
+  .why .wr i u { display:block; height:100%; background:linear-gradient(90deg,var(--violet),var(--violet2)); border-radius:6px; }
+  .why .wr em { font-style:normal; font-weight:800; color:var(--ink); text-align:right; white-space:nowrap; }
+  .why .wr em small { color:var(--mut); font-weight:600; }
+  .why .ml { margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); color:var(--ink); }
+  .why .ml span { display:inline-block; background:var(--lav); color:var(--violet); border-radius:8px; padding:2px 7px; margin:2px 4px 0 0; font-weight:700; }
+  .mlt { width:100%; border-collapse:collapse; font:600 12px var(--font); }
+  .mlt th, .mlt td { padding:7px 4px; border-bottom:1px solid var(--line); text-align:right; }
+  .mlt th:first-child, .mlt td:first-child { text-align:left; }
+  .mlt th { color:var(--mut); font-weight:700; font-size:11px; }
+  .mlt tr.best td { color:var(--violet); font-weight:800; }
+  .wbar { display:grid; grid-template-columns:150px 1fr 44px; gap:8px; align-items:center; padding:5px 0; font:600 12px var(--font); }
+  .wbar i { position:relative; height:8px; background:var(--soft); border-radius:6px; }
+  .wbar i u { position:absolute; top:0; bottom:0; border-radius:6px; background:var(--violet); }
+  .wbar i u.neg { background:var(--orange); }
+  .wbar em { font-style:normal; font-weight:800; text-align:right; }
+  .about p { margin:6px 0; font-size:13px; line-height:1.45; }
+  .about .k { color:var(--mut); font-size:12px; font-weight:700; }
   .endnote { margin-top:8px; font:600 12px/1.35 var(--font); color:var(--mut); background:var(--soft); border-radius:12px; padding:8px 10px; }
   .btn { font:700 13px var(--font); padding:10px 14px; border-radius:13px; border:0; background:var(--soft); color:var(--ink); cursor:pointer; min-height:40px; }
   .btn.pri { color:#fff; background:var(--violet); box-shadow:0 4px 0 #4320b8; }
@@ -446,10 +467,10 @@
       <div class="menu-list">
         <div class="menu-item" id="setAuth"><span>Вход в кабинет / Смена роли</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
         <div class="menu-item" id="setAI"><span>✨ ИИ-помощник и Поддержка</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
-        <div class="menu-item" id="compBtn"><span>🏆 Конкуренты и о проекте (для диплома)</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
+        <div class="menu-item" id="compBtn"><span>🎓 О проекте и конкуренты</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div>
         <div class="menu-item" id="setReset"><span data-i="s_reset"></span></div>
       </div>
-      <p class="credit" id="verCredit">Tiimdi v0.22 · Карта: OpenFreeMap · © OpenStreetMap</p>
+      <p class="credit" id="verCredit">Tiimdi v0.24 · дипломный проект, 2026 · Карта: OpenFreeMap · © OpenStreetMap</p>
     </div>
   </section>
 
@@ -495,7 +516,7 @@
     <div class="ai-head">
       <button class="btn" id="aiClose" type="button" style="min-height:38px;padding:6px 12px">←</button>
       <h3>✨ Tiimdi AI</h3>
-      <button class="btn" id="aiSupToggle" type="button" style="min-height:36px;padding:6px 10px">🛟 Поддержка</button>
+      <button class="btn" id="aiSupToggle" type="button" style="min-height:36px;padding:6px 10px">💬 Поддержка</button>
     </div>
     <div id="aiChatPane" style="display:flex;flex-direction:column;flex:1;min-height:0">
       <div class="ai-qchips" id="aiQChips">
@@ -506,7 +527,7 @@
         <button class="chip" data-ask="Покажи сюрприз-боксы">🎁 Сюрприз-боксы</button>
       </div>
       <div class="ai-msgs" id="aiMsgs">
-        <div class="msg bot">Привет! Я встроенный ИИ Tiimdi. Спроси меня про любое блюдо («хочу донер», «кофе до 900 тг», «собери обед»), и я найду реальные варианты рядом с ценами.</div>
+        <div class="msg bot">Здравствуйте! Я встроенный ИИ Tiimdi. Спросите меня про любое блюдо («хочу донер», «кофе до 900 тг», «собери обед»), и я найду реальные варианты рядом с ценами.</div>
       </div>
       <form class="ai-bar" id="aiForm">
         <input id="aiInput" placeholder="Напр.: хочу донер или обед до 1200 тг" maxlength="280" autocomplete="off">
@@ -514,7 +535,7 @@
       </form>
     </div>
     <form id="supPane" hidden style="padding:16px;display:grid;gap:12px;overflow-y:auto">
-      <h3 style="margin:0;font:800 19px var(--font)">🛟 Поддержка Tiimdi</h3>
+      <h3 style="margin:0;font:800 19px var(--font)">💬 Поддержка Tiimdi</h3>
       <p style="margin:0;color:var(--mut);font-size:13px">Сообщите об ошибке, неактуальной цене или отправьте вопрос модератору.</p>
       <label style="display:flex;flex-direction:column;gap:5px;font:600 12px var(--font);color:var(--mut)">Тема
         <select id="supTopic" style="font:600 14px var(--font);padding:10px 12px;border:0;border-radius:12px;background:var(--soft);color:var(--ink)">
@@ -608,7 +629,21 @@
 
 <dialog id="compdlg">
   <form method="dialog" style="max-height:82vh;overflow:auto">
-    <h3>🏆 Tiimdi и конкуренты</h3>
+    <h3>🎓 О проекте Tiimdi</h3>
+    <div class="about bizn" style="margin:0">
+      <p><b>Дипломный проект:</b> «Проектирование и реализация геоконтекстной рекомендательной платформы для сферы услуг на основе методов машинного обучения»</p>
+      <p class="k">Design and Implementation of a Geo-Contextual Recommendation Platform for the Service Sector Based on Machine Learning Methods</p>
+      <p><b>Авторы:</b> Жолдас Бекасыл, Кадырбеков Бек<br>Software Engineering, Алматы, 2026</p>
+    </div>
+    <div class="about" style="font-size:12.5px">
+      <p><b>Как рождается рекомендация:</b></p>
+      <p>1️⃣ <b>Геопоиск.</b> PostGIS <code>ST_DWithin</code> по GiST-индексу отбирает акции в радиусе, <code>ST_Distance</code> считает метры.</p>
+      <p>2️⃣ <b>Формула выгоды</b> (база): 0,35·скидка + 0,25·цена + 0,25·близость + 0,15·подтверждения → 0…100.</p>
+      <p>3️⃣ <b>ML-модель</b> (Learning-to-Rank): логистическая регрессия учится на показах и кликах, учитывает бюджет, часы работы, рейтинг и любимую категорию; поправка на позицию показа. Включается, только если обгоняет формулу по NDCG@5.</p>
+      <p>4️⃣ <b>ИИ-чат</b> объясняет готовый результат словами и не меняет цифры. Без ИИ всё работает.</p>
+      <p>5️⃣ <b>Redis</b> кеширует выдачу, лимиты и квоту ИИ; при сбое Redis API работает дальше.</p>
+    </div>
+    <h3 style="margin-top:6px">🏆 Tiimdi и конкуренты</h3>
     <p style="margin:0;font-size:12.5px;color:var(--mut)">Сравнение с сервисами Алматы и мира — почему студентам выгоднее Tiimdi:</p>
     <table class="comp-tbl">
       <thead><tr><th>Сервис</th><th>Формат</th><th>Главный минус</th></tr></thead>
@@ -683,7 +718,7 @@ async function apiFetch(url, opts = {}) {
 const I18N = {
 ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Настройки', p_rev:'Отзывы', p_contacts:'Контакты', open_now:'Открыто', closed_now:'Закрыто', hours:'Часы работы', phone:'Телефон', rev_write:'Оставить отзыв', rev_ph:'Что понравилось, что нет?', rev_send:'Отправить', rev_empty:'Отзывов пока нет. Оставьте первый!', call:'Позвонить', empty_area:'Рядом пока нет заведений. Мы добавляем их по всему городу', by_value:'по выгоде', rev_ok:'Спасибо за отзыв!', rev_bad:'Отзыв содержит недопустимые слова. Измените текст и отправьте снова', rev_often:'Слишком часто. Попробуйте через минуту', rev_upd:'Отзыв обновлён', rev_once:'Один отзыв на заведение: повторная отправка заменит прежний', rev_need:'Поставьте оценку и напишите пару слов', verified:'Подтверждён', prog_hint:'Нажмите, чтобы открыть достижения', s_general:'Основное', biz_pending:'Заявка заведения на проверке:', nav_saved:'Избранное', nav_cab:'Кабинет', nav_profile:'Профиль',
   search_ph:'пицца, кофе, донер…', radius:'Радиус, м', budget:'Бюджет, ₸', sort:'Сортировка', maxprice:'Макс. цена, ₸', reset:'Сбросить фильтры',
-  s_best:'самое выгодное', s_price:'дешевле', s_distance:'ближе', s_discount:'больше скидка',
+  s_best:'самое выгодное', s_ml:'умный подбор (ML)', by_ml:'ML-подбор для вас', s_price:'дешевле', s_distance:'ближе', s_discount:'больше скидка',
   c_all:'✨ Все', c_cheap:'💸 до 1000 ₸', c_box:'🎁 Сюрприз-боксы', c_hh:'⏰ Счастливые часы', canteen:'Столовая', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Пекарня', grocery:'Магазин', coffee:'Кофе',
   dt_box:'🎁 Сюрприз-бокс', dt_hh:'⏰ Счастливые часы', in_menu:'В меню', left_time:'Осталось',
   feed_title:'Рядом с вами', feed_sub:'Лучшие акции в вашем районе', advice:'Совет Tiimdi', advice_ai:'Совет ИИ',
@@ -703,7 +738,7 @@ ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Настройк
   memes:['Деньги кончаются быстрее, чем обед? Акции вот тут 👇','Шаурма — это тоже овощи, не спорьте 🌯','Бюджет 1200 ₸ и вера в лучшее','Сегодня без дошика. Вы достойны большего 🍜','Кофе — не еда, но очень похоже ☕','Плов не пересолен, просто пора обедать 🍚','Нажмите ещё, я никому не скажу 🤫'] },
 kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Баптаулар', p_rev:'Пікірлер', p_contacts:'Байланыс', open_now:'Ашық', closed_now:'Жабық', hours:'Жұмыс уақыты', phone:'Телефон', rev_write:'Пікір қалдыру', rev_ph:'Не ұнады, не ұнамады?', rev_send:'Жіберу', rev_empty:'Пікір әлі жоқ. Бірінші бол!', call:'Қоңырау шалу', empty_area:'Жақын жерде әзірге мекемелер жоқ. Қала бойынша қосып жатырмыз', by_value:'тиімділігі бойынша', rev_ok:'Пікіріңе рахмет!', rev_bad:'Пікірде рұқсат етілмеген сөздер бар. Мәтінді өзгертіп, қайта жіберіңіз', rev_often:'Тым жиі. Бір минуттан кейін қайталаңыз', rev_upd:'Пікір жаңартылды', rev_once:'Бір мекемеге бір пікір: қайта жіберсеңіз, алдыңғысы ауыстырылады', rev_need:'Баға қойып, бірер сөз жаз', verified:'Расталған', prog_hint:'Жетістіктерді ашу үшін бас', s_general:'Негізгі', biz_pending:'Мекеме өтініші тексеруде:', nav_saved:'Таңдаулы', nav_cab:'Кабинет', nav_profile:'Профиль',
   search_ph:'пицца, кофе, дөнер…', radius:'Радиус, м', budget:'Бюджет, ₸', sort:'Сұрыптау', maxprice:'Макс. баға, ₸', reset:'Сүзгілерді тазалау',
-  s_best:'ең тиімді', s_price:'арзан', s_distance:'жақын', s_discount:'үлкен жеңілдік',
+  s_best:'ең тиімді', s_ml:'ақылды іріктеу (ML)', by_ml:'сізге ML-іріктеу', s_price:'арзан', s_distance:'жақын', s_discount:'үлкен жеңілдік',
   c_all:'✨ Барлығы', c_cheap:'💸 1000 ₸ дейін', c_box:'🎁 Сюрприз-бокс', c_hh:'⏰ Бақытты сағаттар', canteen:'Асхана', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Нан-тоқаш', grocery:'Дүкен', coffee:'Кофе',
   dt_box:'🎁 Сюрприз-бокс', dt_hh:'⏰ Бақытты сағаттар', in_menu:'Мәзірде', left_time:'Қалды',
   feed_title:'Жаныңда', feed_sub:'Ауданыңдағы ең жақсы акциялар', advice:'Tiimdi кеңесі', advice_ai:'ЖИ кеңесі',
@@ -723,7 +758,7 @@ kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Баптаула
   memes:['Ақша түскі астан тез таусылды ма? Онда акциялар мына жақта 👇','Шаурма да көкөніс, дауласпа 🌯','Бюджет 1200 ₸ және жақсыға сенім','Бүгін дошираксыз. Сен артығын лайықсың 🍜','Кофе тамақ емес, бірақ өте ұқсас ☕','Палау тұзсыз емес, сен жай аштың 🍚','Тағы бас, ешкімге айтпаймын 🤫'] },
 en:{ nav_map:'Map', nav_feed:'Nearby', nav_settings:'Settings', p_rev:'Reviews', p_contacts:'Contacts', open_now:'Open', closed_now:'Closed', hours:'Opening hours', phone:'Phone', rev_write:'Write a review', rev_ph:'What did you like, what not?', rev_send:'Send', rev_empty:'No reviews yet. Be the first!', call:'Call', empty_area:'No places nearby yet. We are adding them across the city', by_value:'by value', rev_ok:'Thanks for your review!', rev_bad:'The review contains inappropriate words. Edit the text and send again', rev_often:'Too often. Try again in a minute', rev_upd:'Review updated', rev_once:'One review per place: sending again replaces the previous one', rev_need:'Pick a rating and write a few words', verified:'Verified', prog_hint:'Tap to open achievements', s_general:'General', biz_pending:'Venue request is under review:', nav_saved:'Saved', nav_cab:'Studio', nav_profile:'Profile',
   search_ph:'pizza, coffee, doner…', radius:'Radius, m', budget:'Budget, ₸', sort:'Sort by', maxprice:'Max price, ₸', reset:'Reset filters',
-  s_best:'best value', s_price:'cheapest', s_distance:'closest', s_discount:'biggest discount',
+  s_best:'best value', s_ml:'smart pick (ML)', by_ml:'ML picks for you', s_price:'cheapest', s_distance:'closest', s_discount:'biggest discount',
   c_all:'✨ All', c_cheap:'💸 under 1000 ₸', c_box:'🎁 Surprise boxes', c_hh:'⏰ Happy hours', canteen:'Canteen', fastfood:'Fast food', cafe:'Cafe', bakery:'Bakery', grocery:'Grocery', coffee:'Coffee',
   dt_box:'🎁 Surprise box', dt_hh:'⏰ Happy hour', in_menu:'In menu', left_time:'Left',
   feed_title:'Near you', feed_sub:'Best deals in your area', advice:'Tiimdi tip', advice_ai:'AI tip',
@@ -781,7 +816,7 @@ function applySettings() {
   document.querySelectorAll('[data-i]').forEach(e => { e.textContent = t(e.dataset.i); });
   document.querySelectorAll('[data-ip]').forEach(e => { e.placeholder = t(e.dataset.ip); });
   $('q').lang = S.lang;
-  $('sort').innerHTML = ['best','price','distance','discount'].map(k => `<option value="${k}">${t('s_' + k)}</option>`).join('');
+  $('sort').innerHTML = ['best','ml','price','distance','discount'].map(k => `<option value="${k}">${t('s_' + k)}</option>`).join('');
   document.querySelectorAll('#segLang [data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
   document.querySelectorAll('#segSize [data-size]').forEach(b => b.classList.toggle('on', +b.dataset.size === +S.size));
   document.querySelectorAll('#segTheme [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === S.theme));
@@ -960,7 +995,16 @@ function coverHTML(d, big) {
   const [em, bg] = CAT[d.category] || ['🍴', '#eee'];
   return `<div class="cover ${big ? 'big' : ''}" style="--c:${bg}"><span class="cem">${em}</span>${d.venue_photo ? `<img loading="lazy" alt="" src="${esc(d.venue_photo)}" onerror="this.remove()">` : ''}</div>`;
 }
-function cardHTML(d, { crown, ended } = {}) {
+const WHY_F = { discount:'Скидка', cheap:'Цена', close:'Близость', popular:'Подтвердили' };
+const WHY_MAX = { discount:35, cheap:25, close:25, popular:15 };
+let mlLabels = {};
+function whyHTML(d) {
+  if (!d.score_parts || d.noDeal) return '';
+  const rows = Object.keys(WHY_F).map(k => { const v = d.score_parts[k] || 0; return `<div class="wr"><span>${WHY_F[k]}</span><i><u style="width:${Math.min(100, Math.round(100 * v / WHY_MAX[k]))}%"></u></i><em>${v}<small> / ${WHY_MAX[k]}</small></em></div>`; }).join('');
+  const ml = (d.ml_why && d.ml_why.length) ? `<div class="ml">🧠 ML-модель: вероятность интереса ${d.ml_score}%. Главное: ${d.ml_why.map(([k]) => `<span>${esc(mlLabels[k] || k)}</span>`).join('')}</div>` : '';
+  return `<div class="why"><b>Почему эта акция в топе · рейтинг выгоды ${d.score}/100</b>${rows}${ml}</div>`;
+}
+function cardHTML(d, { crown, ended, why } = {}) {
   const isSaved = !!saved[d.id], isMenuOnly = !!d.noDeal;
   return `<article class="card ${ended ? 'ended' : ''}" data-id="${d.id}" data-venue="${d.venue_id}">
     ${ended ? `<div class="ribbon">${esc(t('ended'))}</div>` : ''}
@@ -976,6 +1020,7 @@ function cardHTML(d, { crown, ended } = {}) {
       ${(!isMenuOnly && !ended && d.price > 0) ? `<div class="savings">📍 На месте выгоднее доставки ~на 650 ₸</div>` : ''}
       ${dishHitsHTML(d)}
       ${ended ? `<div class="endnote">${esc(t('ended_note'))}</div>` : ''}
+      ${(why && !ended) ? whyHTML(d) : ''}
       ${isMenuOnly ? '' : `<div class="acts">${ended ? `<button class="btn" data-del="${d.id}">${esc(t('remove'))}</button>` : `<button class="btn" data-up="${d.id}">▲ ${d.upvotes}</button>`}</div>`}
     </div>
   </article>`;
@@ -983,7 +1028,8 @@ function cardHTML(d, { crown, ended } = {}) {
 const quietDeal = v => ({ id:'v' + v.id, venue_id:v.id, venue_name:v.name, title:'', category:v.category, address:v.address, rating:v.rating, lat:v.lat, lon:v.lon,
   distance_m:Math.round(v.distance_m), venue_photo:v.photo_url, venue_menu_photo:v.menu_photo_url, venue_hours:v.hours, venue_phone:v.phone, venue_verified:v.verified, upvotes:0, price:0, noDeal:true });
 function trackEv(event_type, deal_id, venue_id, position, score) {
-  apiFetch('/events', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ event_type, deal_id: /^\d+$/.test(String(deal_id)) ? +deal_id : null, venue_id: venue_id || null, position: position ?? null, score: score ?? null }) }).catch(() => {});
+  const ctx = { lat:+state.me[0].toFixed(5), lon:+state.me[1].toFixed(5), radius:+$('radius').value || 800, budget:+$('budget').value || 1200 };
+  apiFetch('/events', { method:'POST', headers:{ 'content-type':'application/json', 'x-device-id':DEVICE }, body:JSON.stringify({ event_type, deal_id: /^\d+$/.test(String(deal_id)) ? +deal_id : null, venue_id: venue_id || null, position: position ?? null, score: score ?? null, ...ctx }) }).catch(() => {});
 }
 function render() {
   const list = visible();
@@ -1011,7 +1057,7 @@ function render() {
   }
   fixLabels();
   renderSheet(list);
-  $('feed').innerHTML = list.length ? list.map((d, i) => cardHTML(d, { crown:i === 0 && !d.noDeal })).join('') : `<div class="empty"><big>🫥</big>${esc(t('nothing'))}</div>`;
+  $('feed').innerHTML = list.length ? list.map((d, i) => cardHTML(d, { crown:i === 0 && !d.noDeal })).join('') : `<div class="empty"><big>🔍</big>${esc(t('nothing'))}</div>`;
   renderSaved();
   const vk = list.slice(0, 5).map(d => d.id).join(',');
   if (vk && vk !== lastViewedKey) { lastViewedKey = vk; list.slice(0, 5).forEach((d, idx) => { if (!d.noDeal) trackEv('view', d.id, d.venue_id, idx, d.score); }); }
@@ -1051,7 +1097,7 @@ function rowHTML(d) {
 }
 function renderSheet(list) {
   $('sheetList').innerHTML = list.length ? list.map(rowHTML).join('') : `<div class="empty">${esc(t('empty_area'))}</div>`;
-  $('sSub').textContent = list.length ? t('by_value') : '';
+  $('sSub').textContent = list.length ? t(state.ranker === 'ml' ? 'by_ml' : 'by_value') : '';
 }
 
 /* завершённые акции в избранном: серые, с плашкой, через 3 дня исчезают сами */
@@ -1094,7 +1140,7 @@ function paintPlace(keepScroll) {
   const tab = (k, label, n) => `<button class="ptab ${placeTab === k ? 'on' : ''}" data-ptab="${k}" type="button">${esc(label)}${n ? `<i>${n}</i>` : ''}</button>`;
   const op = isOpenNow(d.venue_hours), openTag = op === null ? '' : `<span class="tag ${op ? 'open' : 'shut'}">${esc(t(op ? 'open_now' : 'closed_now'))}</span>`;
   let body = '';
-  if (placeTab === 'deals') body = list.length ? `<div class="stack">${list.map(x => cardHTML(x)).join('')}</div>` : `<div class="empty" style="padding:24px">${esc(t('no_deals_here'))}</div>`;
+  if (placeTab === 'deals') body = list.length ? `<div class="stack">${list.map(x => cardHTML(x, { why:true })).join('')}</div>` : `<div class="empty" style="padding:24px">${esc(t('no_deals_here'))}</div>`;
   else if (placeTab === 'menu') {
     const order = ['soup','main','snack','drink','dessert','bakery','other']; let rows = '';
     (menu || []).length && order.forEach(c => { const r = menu.filter(i => i.category === c); if (r.length) rows += `<div class="r gh">${esc(t('m_' + c))}</div>` + r.map(i => `<div class="r"><span>${esc(i.name)}</span><span>${i.price} ₸</span></div>`).join(''); });
@@ -1150,15 +1196,15 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closePlace()
 async function load() {
   const id = ++loadId, radius = +$('radius').value || 800;
   meMarker.setLngLat([state.me[1], state.me[0]]); setRing(state.me[0], state.me[1], radius);
-  const p = { lat:state.me[0], lon:state.me[1], radius, category:state.cat, max_price:state.maxPrice, deal_type:state.dealType, sort:$('sort').value, limit:50 };
+  const p = { lat:state.me[0], lon:state.me[1], radius, category:state.cat, max_price:state.maxPrice, deal_type:state.dealType, sort:$('sort').value, limit:50, budget:$('budget').value };
   try {
     const [res, rec, vs] = await Promise.all([
-      fetch('/deals/nearby?' + qs(p)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch('/deals/nearby?' + qs(p), { headers:{ 'x-device-id':DEVICE } }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
       fetch('/recommend?' + qs({ lat:state.me[0], lon:state.me[1], radius, budget:$('budget').value, ai:state.ai ? 1 : '' })).then(r => r.json()),
       fetch('/venues/nearby?' + qs({ lat:state.me[0], lon:state.me[1], radius })).then(r => r.json()).catch(() => ({ items:[] })),
     ]);
     if (id !== loadId) return;
-    items = res.items;
+    items = res.items; state.ranker = res.ranker || 'formula';
     allVenues = vs.items || [];
     venueMenuMap = {}; allVenues.forEach(v => { venueMenuMap[v.id] = v.menu_items || []; });
     quiet = allVenues.filter(v => !v.active_deals);
@@ -1426,7 +1472,7 @@ function openAI(sup = false) {
   $('aiDrawer').setAttribute('aria-hidden', 'false');
   $('aiChatPane').hidden = sup;
   $('supPane').hidden = !sup;
-  $('aiSupToggle').textContent = sup ? '✨ Чат ИИ' : '🛟 Поддержка';
+  $('aiSupToggle').textContent = sup ? '✨ Чат ИИ' : '💬 Поддержка';
 }
 function closeAI() {
   $('aiDrawer').classList.remove('on');
@@ -1581,6 +1627,8 @@ async function renderCab() {
   if (role === 'admin') {
     h += `<div class="sec">Бэкенд Live (БД и CTR)</div><div class="sys" id="admOv"><div class="r"><span>Сервер</span><span>загрузка…</span></div></div>
       <div class="sec">Управление ролями</div><div class="plist" id="admUsers"><div class="r"><span>Загрузка…</span><span></span></div></div>
+      <div class="sec">🧠 ML-ранжирование (Learning-to-Rank)</div><div class="sys" id="mlBox"><div class="r"><span>Модель</span><span>загрузка…</span></div></div>
+      <div class="menu-list"><div class="menu-item" id="mlTrain"><span>Переобучить модель (симуляция + события)</span>${chev}</div></div>
       <div class="sec">Система и бенчмарк</div><div class="sys" id="sys">${row('Сервер', 'проверяю…')}</div>
       <div class="menu-list"><div class="menu-item" id="runBench"><span>Замер PostGIS vs Redis (бенчмарк)</span>${chev}</div><div class="menu-item" id="cabComp"><span>🏆 Таблица конкурентов (для защиты)</span>${chev}</div><a class="menu-item" href="/docs" target="_blank" rel="noopener"><span>Документация API (Swagger)</span>${chev}</a></div>
       <div class="sys" id="benchOut" hidden style="margin-top:10px"></div>`;
@@ -1605,7 +1653,13 @@ async function renderCab() {
     }).catch(() => {});
   }
   if (role === 'mod' || role === 'admin') loadModQueues();
-  if (role === 'admin') loadAdminUsers();
+  if (role === 'admin') { loadAdminUsers(); loadML(); }
+  if ($('mlTrain')) $('mlTrain').onclick = async () => {
+    $('mlBox').innerHTML = row('Обучение', 'идёт, ~2 секунды…');
+    const r = await apiFetch('/admin/ml/train', { method:'POST' }).then(x => x.ok ? x.json() : null).catch(() => null);
+    toast(r ? (r.promoted ? 'Модель обучена и включена' : 'Модель обучена, но формула оказалась лучше') : t('fail'));
+    loadML(); load();
+  };
   if ($('sys')) try {
     const hh = await fetch('/health').then(r => r.json()), a = hh.ai || {}, p0 = (a.providers || [])[0] || {};
     const aiTxt = a.provider === 'mock' ? 'демо-режим (mock)' : esc(a.provider) + (a.model ? ' · ' + esc(a.model) : ''), quota = p0.daily_limit ? ` · ${p0.used_today || 0}/${p0.daily_limit} за сутки` : '';
@@ -1613,6 +1667,25 @@ async function renderCab() {
   } catch (e) { $('sys').innerHTML = row('Сервер', 'не отвечает', 'bad'); }
 }
 
+async function loadML() {
+  const box = $('mlBox'); if (!box) return;
+  const m = await fetch('/ml/model').then(r => r.json()).catch(() => null);
+  if (!m || !m.active) { box.innerHTML = '<div class="r"><span>Модель</span><span class="bad">не обучена: работает формула</span></div>'; return; }
+  mlLabels = m.labels || mlLabels;
+  const M = m.metrics, names = { formula:'Формула (базовая)', ml:'ML-модель', ml_no_position_correction:'ML без поправки на позицию', ml_no_personalization:'ML без персонализации', random:'Случайный порядок' };
+  const f = v => v == null ? '—' : (+v).toFixed(3);
+  const tbl = `<table class="mlt"><tr><th>Ранжирование</th><th>NDCG@5</th><th>P@3</th><th>MRR</th><th>AUC</th></tr>${Object.keys(names).map(k => `<tr class="${k === 'ml' ? 'best' : ''}"><td>${names[k]}</td><td>${f(M[k]['ndcg@5'])}</td><td>${f(M[k]['precision@3'])}</td><td>${f(M[k].mrr)}</td><td>${f(M[k].auc)}</td></tr>`).join('')}</table>`;
+  const W = m.weights || {}, mx = Math.max(...Object.values(W).map(Math.abs), 0.01);
+  const bars = Object.entries(W).sort((a, b) => b[1] - a[1]).map(([k, v]) => { const w = Math.round(50 * Math.abs(v) / mx); return `<div class="wbar"><span>${esc(m.labels[k] || k)}</span><i><u class="${v < 0 ? 'neg' : ''}" style="${v < 0 ? `right:50%;width:${w}%` : `left:50%;width:${w}%`}"></u></i><em>${v.toFixed(2)}</em></div>`; }).join('');
+  const when = m.trained_at ? new Date(m.trained_at).toLocaleString('ru-RU') : '—';
+  box.innerHTML = `<div class="r"><span>Модель #${m.model_id}</span><span class="ok">логистическая регрессия (IRLS)</span></div>
+    <div class="r"><span>Обучена</span><span>${esc(when)} · ${m.seconds} с</span></div>
+    <div class="r"><span>Обучающая выборка</span><span>${m.train_impressions} показов · CTR ${(100 * m.train_ctr).toFixed(1)}%</span></div>
+    <div class="r"><span>Из них настоящих показов</span><span>${m.real_impressions} (кликов ${m.real_clicks})</span></div>
+    <div class="r"><span>Прирост NDCG@5 к формуле</span><span class="ok">+${m.ndcg5_lift_pct}%</span></div>
+    <div style="padding:8px 0 4px">${tbl}</div>
+    <div style="padding:10px 0 6px"><small style="color:var(--mut);font-weight:700">Коэффициенты модели (вклад признака в логит клика)</small>${bars}</div>`;
+}
 async function loadModQueues() {
   try {
     const [reqs, deals, revs, sups] = await Promise.all([
@@ -1763,6 +1836,7 @@ setSheet('peek');
 applySettings();
 if (!prof.onboarded) setTimeout(() => { try { $('odlg').showModal(); } catch (e) {} }, 400);
 syncAuth();
+fetch('/ml/model').then(r => r.json()).then(m => { if (m && m.labels) mlLabels = m.labels; }).catch(() => {});
 fetch('/health').then(r => r.json()).then(h => { state.ai = !!(h.ai && h.ai.provider !== 'mock' && h.ai.configured); if (h.demo_accounts) loadDemoAccounts(); }).catch(() => {}).finally(() => { load(); checkSaved(); });
 setInterval(() => { if (items && items.length) render(); }, 30000);
 </script>

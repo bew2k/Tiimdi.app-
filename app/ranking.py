@@ -1,7 +1,11 @@
-"""Rule-based ranking ("AI advisor" without an LLM for the MVP).
+"""Rule-based ranking: the deterministic baseline of the recommender (app/ml.py learns on top of it).
 
-score = 0.35*discount + 0.25*cheapness + 0.25*closeness + 0.15*popularity   (0..100)
+score = 100 * (0.35*discount + 0.25*cheapness + 0.25*closeness + 0.15*popularity)   (0..100)
+
+score_parts keeps the contribution of every criterion, so the client can explain
+"why this deal is higher" without any language model.
 """
+WEIGHTS = {"discount": 0.35, "cheap": 0.25, "close": 0.25, "popular": 0.15}
 
 CATEGORY_RU = {
     "canteen": "столовая", "fastfood": "фастфуд", "cafe": "кафе",
@@ -19,9 +23,12 @@ def enrich(deals: list[dict], radius: int, budget: int | None = None) -> list[di
         cheap = max(0.0, 1 - d["price"] / ref_price)
         close = max(0.0, 1 - d["distance_m"] / max(radius, 1))
         pop = min(d["upvotes"] / 50, 1.0)
+        parts = {"discount": 100 * WEIGHTS["discount"] * discount, "cheap": 100 * WEIGHTS["cheap"] * cheap,
+                 "close": 100 * WEIGHTS["close"] * close, "popular": 100 * WEIGHTS["popular"] * pop}
         d["discount_pct"] = round(discount * 100)
         d["distance_m"] = round(d["distance_m"])
-        d["score"] = round(100 * (0.35 * discount + 0.25 * cheap + 0.25 * close + 0.15 * pop), 1)
+        d["score"] = round(sum(parts.values()), 1)
+        d["score_parts"] = {k: round(v, 1) for k, v in parts.items()}
     return deals
 
 

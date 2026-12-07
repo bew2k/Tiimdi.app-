@@ -218,7 +218,7 @@ class APIIntegrationTests(unittest.TestCase):
             u["role"] = role
             return {"id": uid, "username": u["username"], "role": role}
 
-        async def log_event(uid, ckey, etype, deal_id=None, venue_id=None, position=None, score=None):
+        async def log_event(uid, ckey, etype, deal_id=None, venue_id=None, position=None, score=None, ctx=None):
             if (deal_id is not None and deal_id not in self.st.deals) or (venue_id is not None and venue_id not in self.st.venues):
                 return None                                   # like a ForeignKeyViolation in the real DB
             eid = len(self.st.events) + 1
@@ -521,6 +521,58 @@ class APIIntegrationTests(unittest.TestCase):
         ov = self.client.get("/admin/overview", headers=hdr)
         self.assertEqual(ov.status_code, 200)
         self.assertIn("counts", ov.json())
+
+    # ---------------------------------------------------------------- ML ranking (v0.24)
+    def test_ml_sort_falls_back_to_formula_without_model(self):
+        self._set(main.ml, "ACTIVE", None)
+        r = self.client.get("/deals/nearby", params={"lat": 43.2352, "lon": 76.9094, "sort": "ml"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["ranker"], "formula")
+        self.assertIn("score_parts", r.json()["items"][0])
+        self.assertFalse(self.client.get("/ml/model").json()["active"])
+
+    def test_ml_sort_uses_active_model_with_personal_affinity(self):
+        try:
+            from test_ml import catalog
+        except ImportError:
+            from tests.test_ml import catalog
+        model, rep = main.ml.train_evaluate(catalog(), n_sessions=600, seed=4)
+        self._set(main.ml, "ACTIVE", model)
+        self._set(main.ml, "ACTIVE_INFO", {"id": 1, "created_at": None, "report": rep})
+        seen = {}
+
+        async def category_affinity(uid, ckey):
+            seen["key"] = ckey
+            return {"fastfood": 5}
+        self._set(main.db, "category_affinity", category_affinity)
+        r = self.client.get("/deals/nearby", params={"lat": 43.2352, "lon": 76.9094, "sort": "ml", "budget": 1500},
+                            headers={"X-Device-Id": "device-1234567890abcdef"})
+        self.assertEqual(r.status_code, 200, r.text)
+        body = r.json()
+        self.assertEqual(body["ranker"], "ml")
+        self.assertIn("ml_score", body["items"][0])
+        self.assertEqual(seen["key"], "d:device-1234567890abcdef")
+        info = self.client.get("/ml/model").json()
+        self.assertTrue(info["active"])
+        self.assertIn("ndcg@5", info["metrics"]["ml"])
+
+    def test_ml_training_requires_admin(self):
+        stok = self._login("student", "Pass1234!")
+        r = self.client.post("/admin/ml/train", headers={"Authorization": f"Bearer {stok}"})
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(self.client.post("/admin/ml/train").status_code, 401)
+
+    def test_event_context_is_stored(self):
+        stored = {}
+
+        async def log_event(uid, ckey, etype, deal_id=None, venue_id=None, position=None, score=None, ctx=None):
+            stored.update(ctx or {})
+            return 1
+        self._set(main.db, "log_event", log_event)
+        r = self.client.post("/events", json={"event_type": "view", "deal_id": 1, "position": 0,
+                                              "lat": 43.2352, "lon": 76.9094, "radius": 800, "budget": 1200})
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(stored, {"lat": 43.2352, "lon": 76.9094, "radius": 800, "budget": 1200})
 
 
 if __name__ == "__main__":

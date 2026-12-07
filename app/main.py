@@ -12,14 +12,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import ai, auth, cache, db, ranking
+from . import ai, auth, cache, db, ml, ranking
 from .config import CORS_ORIGINS, TRUST_PROXY
 from .profanity import has_profanity
 
 log = logging.getLogger("tiimdi.api")
 
 Category = Literal["canteen", "fastfood", "cafe", "bakery", "grocery", "coffee"]
-Sort = Literal["best", "price", "distance", "discount"]
+Sort = Literal["best", "ml", "price", "distance", "discount"]
 DealType = Literal["regular", "surprise_box", "happy_hour"]
 STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
 
@@ -28,6 +28,10 @@ STATIC = os.path.join(os.path.dirname(__file__), "..", "static")
 async def lifespan(app: FastAPI):
     await db.init_db()
     await cache.init_cache()
+    try:
+        await ml.startup()                 # load the trained ranking model (or train the first one)
+    except Exception:
+        log.exception("ML ranking did not start, the formula is used")
     yield
     await cache.close_cache()
     await db.close_db()
@@ -35,8 +39,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Tiimdi API",
-    description="Food deals geo-aggregator: PostGIS + Redis. Data is mock data from CSV.",
-    version="0.23.0",
+    description=("Geo-contextual food deals recommendation platform: PostGIS (ST_DWithin + GiST), Redis, "
+                 "a ranking formula and a Learning-to-Rank ML model, AI chat, JWT + RBAC. Data is mock data from CSV."),
+    version="0.24.0",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -77,8 +82,30 @@ Lat = Query(..., ge=-90, le=90, description="Latitude, e.g. 43.2352")
 Lon = Query(..., ge=-180, le=180, description="Longitude, e.g. 76.9094")
 
 
+async def _soft_user(request: Request) -> dict | None:
+    """The user from the token if there is a valid one; otherwise None (a bad token must not break the feed)."""
+    try:
+        return await auth.get_optional_user(request)
+    except HTTPException:
+        return None
+
+
+async def _ml_ranked(lat, lon, radius, category, max_price, deal_type, limit, budget, affinity):
+    """Candidates from the cache/PostGIS (shared by everyone), then personal ML re-ranking on the fly."""
+    key = f"n:{lat:.4f}:{lon:.4f}:{radius}:{category}:{max_price}:{deal_type}:ml-candidates"
+    deals = await cache.cache_get(key)
+    cached = deals is not None
+    if deals is None:
+        deals = ranking.enrich(await db.deals_nearby(lat, lon, radius, category, max_price, deal_type), radius)
+        await cache.cache_set(key, deals)
+    deals = ml.rerank(deals, radius=radius, budget=budget, affinity=affinity)
+    return deals[:limit], cached
+
+
 async def _ranked(lat, lon, radius, category, max_price, sort, limit, budget=None, deal_type=None):
     """Shared by /deals/nearby, /deals/trending, /recommend. Cached in Redis."""
+    if sort == "ml":                       # model not trained or failed validation: honestly answer with the formula
+        sort = "best"
     key = f"n:{lat:.4f}:{lon:.4f}:{radius}:{category}:{max_price}:{deal_type}:{sort}:{limit}:{budget}"
     hit = await cache.cache_get(key)
     if hit is not None:
@@ -97,8 +124,9 @@ async def health():
             "demo_accounts": auth.DEMO_ENABLED}
 
 
-@app.get("/deals/nearby", tags=["deals"], summary="Deals within a radius (PostGIS ST_DWithin)")
+@app.get("/deals/nearby", tags=["deals"], summary="Deals within a radius (PostGIS ST_DWithin); sort=ml for ML ranking")
 async def deals_nearby(
+    request: Request,
     lat: float = Lat, lon: float = Lon,
     radius: int = Query(500, ge=50, le=5000, description="meters"),
     category: Category | None = None,
@@ -106,9 +134,16 @@ async def deals_nearby(
     deal_type: DealType | None = Query(None, description="regular | surprise_box | happy_hour"),
     sort: Sort = "best",
     limit: int = Query(20, ge=1, le=100),
+    budget: int | None = Query(None, ge=100, le=100000, description="₸, the user's budget (a feature of the ML model)"),
 ):
+    if sort == "ml" and ml.ACTIVE is not None:
+        user = await _soft_user(request)
+        counts = await db.category_affinity(user["id"] if user else None, author_key(request))
+        deals, cached = await _ml_ranked(lat, lon, radius, category, max_price, deal_type, limit,
+                                         budget, ml.affinity_from_counts(counts))
+        return {"count": len(deals), "cached": cached, "ranker": "ml", "items": deals}
     deals, cached = await _ranked(lat, lon, radius, category, max_price, sort, limit, deal_type=deal_type)
-    return {"count": len(deals), "cached": cached, "items": deals}
+    return {"count": len(deals), "cached": cached, "ranker": "formula", "items": deals}
 
 
 @app.get("/deals/trending", tags=["deals"], summary="Trending nearby: top by value score")
@@ -570,6 +605,11 @@ class EventIn(BaseModel):
     venue_id: int | None = None
     position: int | None = Field(None, ge=0, le=500)
     score: float | None = None
+    # impression context: the ML model uses it to restore distance and budget during training
+    lat: float | None = Field(None, ge=-90, le=90)
+    lon: float | None = Field(None, ge=-180, le=180)
+    radius: int | None = Field(None, ge=50, le=5000)
+    budget: int | None = Field(None, ge=100, le=100000)
 
 
 @app.post("/events", status_code=201, tags=["ml"], summary="Log events for learning-to-rank (LTR) training")
@@ -578,12 +618,31 @@ async def track_event(body: EventIn, request: Request,
     ip = client_id(request)
     if not await cache.rate_limit(f"rl:ev:{ip}", limit=120, window=60):
         raise HTTPException(429, "Too many events")
+    ctx = {"lat": body.lat, "lon": body.lon, "radius": body.radius, "budget": body.budget}
     eid = await db.log_event(
         user["id"] if user else None, author_key(request),
-        body.event_type, body.deal_id, body.venue_id, body.position, body.score)
+        body.event_type, body.deal_id, body.venue_id, body.position, body.score, ctx=ctx)
     if eid is None:
         raise HTTPException(404, "Deal or venue not found")
     return {"id": eid, "logged": True}
+
+
+@app.get("/ml/model", tags=["ml"], summary="Active ML ranking model: metrics and coefficients")
+async def ml_model():
+    return ml.public_info()
+
+
+@app.post("/admin/ml/train", tags=["ml"], summary="Retrain the ML model (simulation + real events)")
+async def ml_train(sessions: int = Query(4000, ge=500, le=20000),
+                   seed: int = Query(42, ge=0, le=10**6),
+                   include_real: bool = Query(True, description="add impressions and clicks from interaction_events"),
+                   user: dict = Depends(auth.require_roles("admin"))):
+    try:
+        rep = await ml.train(n_sessions=sessions, seed=seed, include_real=include_real)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    await cache.invalidate()
+    return rep
 
 
 @app.get("/admin/events/summary", tags=["ml"], summary="Interaction summary and CTR for ML")
@@ -691,4 +750,5 @@ async def mod_resolve_support(ticket_id: int, body: SupportResolveIn,
 
 @app.get("/", include_in_schema=False)
 async def index():
-    return FileResponse(os.path.join(STATIC, "index.html"))
+    # no-cache: the browser always checks for a fresh version of the UI after an update
+    return FileResponse(os.path.join(STATIC, "index.html"), headers={"Cache-Control": "no-cache"})

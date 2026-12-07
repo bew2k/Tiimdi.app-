@@ -76,10 +76,92 @@ async def run_benchmark(lat: float = 43.2352, lon: float = 76.9094, radius: int 
     }
 
 
+SCALE_SQL = """SELECT id, ST_Distance(geom, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography) AS d
+FROM bench_venues
+WHERE ST_DWithin(geom, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, $3)
+ORDER BY d"""
+
+
+async def run_scale_benchmark(sizes=(1_000, 10_000, 100_000, 1_000_000), radii=(300, 700, 1500),
+                              iterations: int = 50, seed: int = 42) -> list[dict]:
+    """Scale benchmark: N random points across Almaty in a separate bench_venues table.
+
+    For every N and radius: ST_DWithin query time with the GiST index, without it (seq scan)
+    and a Redis cache hit with the same result (median and p95, ms). The table is dropped afterwards.
+    """
+    import json
+    import random
+
+    rng = random.Random(seed)
+    out = []
+    async with db.pool.acquire() as con:
+        for n in sizes:
+            await con.execute("DROP TABLE IF EXISTS bench_venues")
+            await con.execute("CREATE TABLE bench_venues (id SERIAL PRIMARY KEY, geom geography(Point,4326) NOT NULL)")
+            # Almaty, roughly: 43.17..43.32 N, 76.80..77.05 E
+            await con.execute(
+                """INSERT INTO bench_venues (geom)
+                   SELECT ST_SetSRID(ST_MakePoint(76.80 + random()*0.25, 43.17 + random()*0.15), 4326)::geography
+                   FROM generate_series(1, $1)""", n)
+            await con.execute("CREATE INDEX bench_venues_gix ON bench_venues USING GIST (geom)")
+            await con.execute("ANALYZE bench_venues")
+            for radius in radii:
+                points = [(43.2352 + rng.uniform(-0.03, 0.03), 76.9094 + rng.uniform(-0.04, 0.04))
+                          for _ in range(iterations)]
+                row = {"rows": n, "radius_m": radius}
+                plan = await con.fetch("EXPLAIN " + SCALE_SQL, points[0][0], points[0][1], float(radius))
+                row["plan_uses_gist"] = any("bench_venues_gix" in r[0] for r in plan)
+                for mode in ("gist", "seq"):
+                    times, found = [], []
+                    # A separate query text per mode: asyncpg caches prepared statements,
+                    # and without this the seq mode would reuse the ready plan with the index.
+                    sql = SCALE_SQL + f" /* {mode} */"
+                    async with con.transaction():
+                        if mode == "seq":
+                            await con.execute("SET LOCAL enable_indexscan = off")
+                            await con.execute("SET LOCAL enable_bitmapscan = off")
+                        plan = await con.fetch("EXPLAIN " + sql, points[0][0], points[0][1], float(radius))
+                        row[mode + "_plan"] = " | ".join(r[0].strip() for r in plan[:3])
+                        await con.fetch(sql, points[0][0], points[0][1], float(radius))   # warm-up
+                        for lat, lon in points:
+                            t0 = time.perf_counter()
+                            res = await con.fetch(sql, lat, lon, float(radius))
+                            times.append((time.perf_counter() - t0) * 1000.0)
+                            found.append(len(res))
+                    row[mode] = {"median_ms": round(statistics.median(times), 3), "p95_ms": _pct(times, 95)}
+                    row["avg_found"] = round(statistics.mean(found), 1)
+                payload = [dict(r) for r in await con.fetch(SCALE_SQL, points[0][0], points[0][1], float(radius))][:100]
+                if await cache.ping():
+                    key = f"bench:scale:{n}:{radius}"
+                    await cache.raw_set(key, payload, ttl=120)
+                    times = []
+                    for _ in range(iterations):
+                        t0 = time.perf_counter()
+                        await cache.raw_get(key)
+                        times.append((time.perf_counter() - t0) * 1000.0)
+                    row["redis"] = {"median_ms": round(statistics.median(times), 3), "p95_ms": _pct(times, 95)}
+                row["speedup_gist_vs_seq"] = round(row["seq"]["median_ms"] / row["gist"]["median_ms"], 1) \
+                    if row["gist"]["median_ms"] else None
+                out.append(row)
+                print(json.dumps(row), flush=True)
+        await con.execute("DROP TABLE IF EXISTS bench_venues")
+    return out
+
+
 async def _cli() -> None:
     await db.init_db()
     await cache.init_cache()
     try:
+        if "--scale" in sys.argv:
+            print("=== Tiimdi scale benchmark: ST_DWithin with GiST vs sequential scan vs Redis ===")
+            rows = await run_scale_benchmark()
+            print("\n| rows | radius, m | found | GiST median / p95, ms | Seq scan median / p95, ms | Redis median, ms | GiST speed-up |")
+            print("|---|---|---|---|---|---|---|")
+            for r in rows:
+                rd = r.get("redis", {}).get("median_ms", "—")
+                print(f"| {r['rows']:,} | {r['radius_m']} | {r['avg_found']} | {r['gist']['median_ms']} / {r['gist']['p95_ms']} "
+                      f"| {r['seq']['median_ms']} / {r['seq']['p95_ms']} | {rd} | {r['speedup_gist_vs_seq']}× |")
+            return
         res = await run_benchmark()
         print("=== Tiimdi Benchmark: PostGIS (GiST) vs Redis Cache ===")
         print(f"Iterations: {res['iterations']}, Deals matched: {res['deals_found']}")

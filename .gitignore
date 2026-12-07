@@ -6,3 +6,6 @@ dump.rdb
 .idea/
 .vscode/
 .pytest_cache/
+
+# Thesis files (docx, pdf, pptx) are kept outside the code
+diploma/

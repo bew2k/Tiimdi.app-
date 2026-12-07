@@ -1,0 +1,38 @@
+# Runs on every push and pull request: builds the image, runs 79 tests without network or keys,
+# then starts the whole stack (PostGIS + Redis + API) and checks that the main endpoints answer.
+# The showcase CSVs contain only headers, so the database is empty and the ML ranking falls back to the formula.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the API image
+        run: docker compose build api
+
+      - name: Unit and API tests
+        run: docker compose run --rm --no-deps api python -m unittest discover -s tests -v
+
+      - name: Start PostGIS, Redis and the API
+        run: docker compose up -d
+
+      - name: Smoke test on a real PostGIS database
+        run: |
+          for i in $(seq 1 60); do curl -fs localhost:8000/health && break; sleep 2; done
+          curl -fs "localhost:8000/deals/nearby?lat=43.2352&lon=76.9094&radius=1500" \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); assert 'items' in d, d; print('formula:', d['count'], 'deals')"
+          curl -fs localhost:8000/ml/model \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); assert 'active' in d, d; print('ml model active:', d['active'])"
+          curl -fs "localhost:8000/deals/nearby?lat=43.2352&lon=76.9094&radius=1500&sort=ml" \
+            | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['ranker'] in ('ml', 'formula'), d; print('ranker:', d['ranker'])"
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail=200

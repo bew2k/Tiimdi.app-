@@ -1,6 +1,7 @@
 """PostgreSQL/PostGIS access: pool, schema, CSV seeding, geo queries."""
 import asyncio
 import csv
+import json
 import logging
 import os
 import secrets
@@ -182,6 +183,15 @@ async def seed_if_empty(con: asyncpg.Connection) -> None:
                            VALUES ($1,$2,$3,$4,$5,$6,$7)""",
                         vid, r["title"], int(r["price"]),
                         int(r["old_price"]) if r["old_price"] else None, r["description"], int(r["upvotes"]), dtype)
+    # Databases created before deal types existed store seeded deals as regular: take the type from the CSV
+    # (only for seeded deals, never for deals created through the API).
+    with open(os.path.join(DATA_DIR, "deals.csv"), encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            dtype = (r.get("deal_type") or "regular").strip()
+            if dtype != "regular":
+                await con.execute(
+                    "UPDATE deals SET deal_type=$3 WHERE venue_id=$1 AND title=$2 AND created_by IS NULL AND deal_type='regular'",
+                    int(r["venue_id"]), r["title"], dtype)
     menu_path = os.path.join(DATA_DIR, "menu.csv")
     if os.path.exists(menu_path):
         # Seed the menu only for venues that have no items yet (do not overwrite edits made via the API)
@@ -641,16 +651,90 @@ async def get_business_analytics(user_id: int, is_admin: bool = False) -> dict:
 # ---------------------------------------------------------------- ML interaction events
 async def log_event(user_id: int | None, client_key: str, event_type: str,
                     deal_id: int | None = None, venue_id: int | None = None,
-                    position: int | None = None, score: float | None = None) -> int | None:
-    """None if there is no deal or venue with this id (this used to cause a 500 error)."""
+                    position: int | None = None, score: float | None = None,
+                    ctx: dict | None = None) -> int | None:
+    """None if there is no deal or venue with this id (this used to cause a 500 error).
+    ctx: the user's lat, lon, radius and budget at the moment of the impression (needed to train the ML ranking)."""
+    ctx = ctx or {}
     async with pool.acquire() as con:
         try:
             return await con.fetchval(
-                """INSERT INTO interaction_events (user_id, client_key, event_type, deal_id, venue_id, position, score)
-                   VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id""",
-                user_id, client_key, event_type, deal_id, venue_id, position, score)
+                """INSERT INTO interaction_events
+                     (user_id, client_key, event_type, deal_id, venue_id, position, score, lat, lon, radius, budget)
+                   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id""",
+                user_id, client_key, event_type, deal_id, venue_id, position, score,
+                ctx.get("lat"), ctx.get("lon"), ctx.get("radius"), ctx.get("budget"))
         except asyncpg.ForeignKeyViolationError:
             return None
+
+
+async def category_affinity(user_id: int | None, client_key: str | None) -> dict:
+    """How many times the user (or device) opened, saved and confirmed deals of each category
+    in the last 90 days. This is the personalization feature of the ML ranking."""
+    async with pool.acquire() as con:
+        rows = await con.fetch(
+            """SELECT v.category, count(*) AS n
+               FROM interaction_events e
+               JOIN deals d ON d.id = e.deal_id JOIN venues v ON v.id = d.venue_id
+               WHERE e.event_type IN ('click', 'save', 'upvote')
+                 AND e.created_at > now() - interval '90 days'
+                 AND (($1::int IS NOT NULL AND e.user_id = $1) OR ($2::text IS NOT NULL AND e.client_key = $2))
+               GROUP BY v.category""",
+            user_id, client_key)
+    return {r["category"]: r["n"] for r in rows}
+
+
+async def ml_catalog() -> list[dict]:
+    """All active deals with venue coordinates: the catalog for the session simulator."""
+    async with pool.acquire() as con:
+        rows = await con.fetch(DEAL_SELECT.format(extra="") + f"WHERE {ACTIVE}")
+    return [dict(r) for r in rows]
+
+
+async def ml_real_impressions(limit: int = 50000) -> list[dict]:
+    """Real impressions from the log: deal features at training time, the impression context and whether
+    the same device clicked / saved / confirmed the same deal within 30 minutes."""
+    async with pool.acquire() as con:
+        rows = await con.fetch(
+            """SELECT e.position, e.radius, e.budget, e.created_at,
+                      d.price, d.old_price, d.upvotes, d.deal_type, v.category, v.rating, v.hours AS venue_hours,
+                      ST_Distance(v.geom, ST_SetSRID(ST_MakePoint(e.lon, e.lat), 4326)::geography) AS distance_m,
+                      EXISTS (SELECT 1 FROM interaction_events c
+                              WHERE c.deal_id = e.deal_id AND c.client_key = e.client_key
+                                AND c.event_type IN ('click', 'save', 'upvote')
+                                AND c.created_at >= e.created_at
+                                AND c.created_at < e.created_at + interval '30 minutes') AS clicked
+               FROM interaction_events e
+               JOIN deals d ON d.id = e.deal_id JOIN venues v ON v.id = d.venue_id
+               WHERE e.event_type = 'view' AND e.lat IS NOT NULL AND e.lon IS NOT NULL AND e.position IS NOT NULL
+               ORDER BY e.id DESC LIMIT $1""",
+            limit)
+    return [dict(r) for r in rows]
+
+
+async def ml_save_model(algo: str, payload: dict, metrics: dict, active: bool) -> dict:
+    async with pool.acquire() as con:
+        async with con.transaction():
+            if active:
+                await con.execute("UPDATE ml_models SET active = false WHERE active")
+            r = await con.fetchrow(
+                """INSERT INTO ml_models (algo, payload, metrics, active) VALUES ($1, $2::jsonb, $3::jsonb, $4)
+                   RETURNING id, created_at""",
+                algo, json.dumps(payload), json.dumps(metrics, default=str), active)
+    return dict(r)
+
+
+async def ml_load_active() -> dict | None:
+    async with pool.acquire() as con:
+        r = await con.fetchrow(
+            "SELECT id, algo, payload, metrics, created_at FROM ml_models WHERE active ORDER BY id DESC LIMIT 1")
+    if not r:
+        return None
+    d = dict(r)
+    for k in ("payload", "metrics"):
+        if isinstance(d[k], str):
+            d[k] = json.loads(d[k])
+    return d
 
 
 async def get_events_summary(limit: int = 100) -> dict:

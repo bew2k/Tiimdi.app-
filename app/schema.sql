@@ -117,6 +117,22 @@ CREATE TABLE IF NOT EXISTS interaction_events (
     created_at TIMESTAMPTZ DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS events_deal_idx ON interaction_events(deal_id, event_type);
+-- impression context for training the ML ranking: where the user was, which radius and budget
+ALTER TABLE interaction_events ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION;
+ALTER TABLE interaction_events ADD COLUMN IF NOT EXISTS lon DOUBLE PRECISION;
+ALTER TABLE interaction_events ADD COLUMN IF NOT EXISTS radius INT;
+ALTER TABLE interaction_events ADD COLUMN IF NOT EXISTS budget INT;
+CREATE INDEX IF NOT EXISTS events_client_idx ON interaction_events(client_key, created_at);
+
+-- trained ranking models (app/ml.py): weights, offline evaluation metrics, the active model
+CREATE TABLE IF NOT EXISTS ml_models (
+    id          SERIAL PRIMARY KEY,
+    algo        TEXT NOT NULL,
+    payload     JSONB NOT NULL,
+    metrics     JSONB NOT NULL,
+    active      BOOLEAN NOT NULL DEFAULT false,
+    created_at  TIMESTAMPTZ DEFAULT now()
+);
 
 CREATE TABLE IF NOT EXISTS support_tickets (
     id          SERIAL PRIMARY KEY,
