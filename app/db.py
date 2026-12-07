@@ -35,6 +35,8 @@ async def init_db(retries: int = 30, delay: float = 2.0) -> None:
         await seed_admin(con)
         await seed_if_empty(con)
         await hide_bad_reviews(con)
+        # privacy: interaction events are kept for 12 months, then deleted
+        await con.execute("DELETE FROM interaction_events WHERE created_at < now() - interval '365 days'")
 
 
 async def load_jwt_secret(con: asyncpg.Connection) -> None:
@@ -475,6 +477,37 @@ async def create_user(username: str, email: str | None, display_name: str | None
             return None
 
 
+async def get_password_hash(user_id: int) -> str | None:
+    async with pool.acquire() as con:
+        return await con.fetchval("SELECT password_hash FROM users WHERE id=$1", user_id)
+
+
+async def delete_user(user_id: int) -> str:
+    """Delete an account and the personal data linked to it (account deletion required by App Store and Google Play).
+
+    Saved deals and price confirmations go with the user (ON DELETE CASCADE). Reviews, support tickets, venue
+    requests and interaction events of the user are deleted. Venues and deals a business created stay, without
+    an owner (they are public business listings). The last working administrator cannot be deleted.
+    Returns "deleted", "not_found" or "last_admin".
+    """
+    async with pool.acquire() as con:
+        async with con.transaction():
+            role = await con.fetchval("SELECT role FROM users WHERE id=$1 FOR UPDATE", user_id)
+            if role is None:
+                return "not_found"
+            if role == "admin":
+                others = await con.fetchval(
+                    "SELECT count(*) FROM users WHERE role='admin' AND id<>$1 AND password_hash NOT LIKE '!%'", user_id)
+                if not others:
+                    return "last_admin"
+            await con.execute("DELETE FROM reviews WHERE user_id=$1", user_id)
+            await con.execute("DELETE FROM support_tickets WHERE user_id=$1", user_id)
+            await con.execute("DELETE FROM business_requests WHERE user_id=$1", user_id)
+            await con.execute("DELETE FROM interaction_events WHERE user_id=$1", user_id)
+            await con.execute("DELETE FROM users WHERE id=$1", user_id)
+    return "deleted"
+
+
 async def add_points(user_id: int, delta: int) -> int:
     async with pool.acquire() as con:
         return await con.fetchval(
@@ -594,6 +627,35 @@ async def list_reviews_for_mod(limit: int = 50) -> list[dict]:
                LIMIT $1""",
             limit)
     return [dict(r) for r in rows]
+
+
+async def is_author_blocked(author_key: str) -> bool:
+    async with pool.acquire() as con:
+        return bool(await con.fetchval("SELECT 1 FROM blocked_authors WHERE author_key=$1", author_key))
+
+
+async def block_review_author(review_id: int, moderator_id: int) -> dict | None:
+    """Block the author of a review: no new reviews from this device or account, all their reviews are hidden,
+    and an ordinary account (user or business) is locked the same way as a disabled demo account
+    (password hash prefixed with "!", old tokens revoked). None if there is no such review."""
+    async with pool.acquire() as con:
+        async with con.transaction():
+            r = await con.fetchrow("SELECT author_key, user_id FROM reviews WHERE id=$1", review_id)
+            if not r:
+                return None
+            keys = [k for k in (r["author_key"], f"u:{r['user_id']}" if r["user_id"] is not None else None) if k]
+            for k in keys:
+                await con.execute("INSERT INTO blocked_authors (author_key, blocked_by) VALUES ($1,$2) ON CONFLICT DO NOTHING",
+                                  k, moderator_id)
+            await con.execute("UPDATE reviews SET status='hidden' WHERE id=$1 OR author_key = ANY($2::text[])"
+                              " OR ($3::int IS NOT NULL AND user_id=$3)", review_id, keys, r["user_id"])
+            locked = False
+            if r["user_id"] is not None:
+                locked = bool(await con.fetchval(
+                    "UPDATE users SET password_hash = '!blocked:' || password_hash, tokens_valid_after = now() "
+                    "WHERE id=$1 AND role IN ('user', 'business') AND password_hash NOT LIKE '!%' RETURNING 1",
+                    r["user_id"]))
+    return {"review_id": review_id, "account_locked": locked}
 
 
 async def set_review_status(review_id: int, status: str) -> dict | None:

@@ -71,3 +71,9 @@ AI_FALLBACK_VISION = _flag("AI_FALLBACK_VISION", False)   # whether the fallback
 
 # Fictional venues for development (data/demo).
 SHOW_DEMO_DATA = _flag("SHOW_DEMO_DATA", False)
+
+# --- Mobile store wrappers (see docs/STORES.md) ---
+# Google Play (Trusted Web Activity): the Android package name and the SHA-256 fingerprint(s) of the signing key.
+# When both are set, /.well-known/assetlinks.json proves that the app and this site belong together.
+ANDROID_PACKAGE = os.getenv("ANDROID_PACKAGE", "").strip()
+ANDROID_CERT_SHA256 = [x.strip() for x in os.getenv("ANDROID_CERT_SHA256", "").split(",") if x.strip()]

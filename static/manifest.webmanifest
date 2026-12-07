@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Tiimdi: выгодная еда рядом",
+  "short_name": "Tiimdi",
+  "description": "Акции кафе, столовых и кофеен рядом на карте, меню и честный рейтинг выгоды.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f2eb",
+  "theme_color": "#f6f2eb",
+  "categories": ["food", "lifestyle", "navigation"],
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/static/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

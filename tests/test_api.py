@@ -572,7 +572,119 @@ class APIIntegrationTests(unittest.TestCase):
         r = self.client.post("/events", json={"event_type": "view", "deal_id": 1, "position": 0,
                                               "lat": 43.2352, "lon": 76.9094, "radius": 800, "budget": 1200})
         self.assertEqual(r.status_code, 201)
-        self.assertEqual(stored, {"lat": 43.2352, "lon": 76.9094, "radius": 800, "budget": 1200})
+        # the search point is stored rounded to ~100 m (privacy)
+        self.assertEqual(stored, {"lat": 43.235, "lon": 76.909, "radius": 800, "budget": 1200})
+
+    # ---------------------------------------------------------------- v0.25: store readiness
+    def _fake_deletion(self):
+        async def get_password_hash(uid):
+            u = self.st.users.get(uid)
+            return u["password_hash"] if u else None
+
+        async def delete_user(uid):
+            u = self.st.users.get(uid)
+            if not u:
+                return "not_found"
+            if u["role"] == "admin" and not any(x["role"] == "admin" and x["id"] != uid for x in self.st.users.values()):
+                return "last_admin"
+            del self.st.users[uid]
+            return "deleted"
+        self._set(main.db, "get_password_hash", get_password_hash)
+        self._set(main.db, "delete_user", delete_user)
+
+    def test_account_deletion_requires_password_and_removes_the_account(self):
+        self._fake_deletion()
+        tok = self.client.post("/auth/register", json={"username": "leaver", "password": "Password1"}).json()["access_token"]
+        h = {"Authorization": f"Bearer {tok}"}
+        self.assertEqual(self.client.request("DELETE", "/auth/me", json={"password": "Password1"}).status_code, 401)
+        wrong = self.client.request("DELETE", "/auth/me", json={"password": "nope"}, headers=h)
+        self.assertEqual(wrong.status_code, 403)       # not 401: a typo must not sign the person out
+        ok = self.client.request("DELETE", "/auth/me", json={"password": "Password1"}, headers=h)
+        self.assertEqual(ok.status_code, 200, ok.text)
+        self.assertEqual(ok.json(), {"deleted": True})
+        self.assertEqual(self.client.get("/auth/me", headers=h).status_code, 401)
+        self.assertEqual(self.client.post("/auth/login", json={"login": "leaver", "password": "Password1"}).status_code, 401)
+
+    def test_last_admin_and_demo_accounts_cannot_be_deleted(self):
+        self._fake_deletion()
+        atok = self._login("admin", "Admin123!")
+        r = self.client.request("DELETE", "/auth/me", json={"password": "Admin123!"}, headers={"Authorization": f"Bearer {atok}"})
+        self.assertEqual(r.status_code, 409)
+        self._set(auth, "DEMO_ENABLED", True)
+        btok = self._login("business", "Biz12345!")
+        r = self.client.request("DELETE", "/auth/me", json={"password": "Biz12345!"}, headers={"Authorization": f"Bearer {btok}"})
+        self.assertEqual(r.status_code, 403)
+        self.assertIn(2, self.st.users)
+
+    def test_security_headers(self):
+        r = self.client.get("/health")
+        self.assertEqual(r.headers["x-content-type-options"], "nosniff")
+        self.assertEqual(r.headers["x-frame-options"], "DENY")
+        csp = r.headers["content-security-policy"]
+        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertIn("https://tiles.openfreemap.org", csp)
+        self.assertNotIn("strict-transport-security", r.headers)         # plain http in tests
+        self.assertNotIn("content-security-policy", self.client.get("/docs").headers)   # Swagger loads a CDN
+
+    def test_legal_pages_and_installable_app_files(self):
+        for path, text in (("/", "manifest.webmanifest"), ("/privacy", "Политика конфиденциальности"),
+                           ("/terms", "Условия использования")):
+            r = self.client.get(path)
+            self.assertEqual(r.status_code, 200, path)
+            self.assertIn(text, r.text)
+        m = self.client.get("/manifest.webmanifest")
+        self.assertEqual(m.status_code, 200)
+        self.assertIn("application/manifest+json", m.headers["content-type"])
+        man = m.json()
+        self.assertEqual(man["start_url"], "/")
+        self.assertTrue(any("maskable" in i.get("purpose", "") for i in man["icons"]))
+        sw = self.client.get("/sw.js")
+        self.assertEqual(sw.status_code, 200)
+        self.assertIn("javascript", sw.headers["content-type"])
+        for icon in man["icons"]:
+            self.assertEqual(self.client.get(icon["src"]).status_code, 200, icon["src"])
+
+    def test_moderator_can_block_a_review_author(self):
+        blocked = set()
+
+        async def block_review_author(rid, mod_id):
+            r = self.st.reviews.get(rid)
+            if not r:
+                return None
+            blocked.add("d:" + "a" * 32)
+            r["status"] = "hidden"
+            return {"review_id": rid, "account_locked": False}
+
+        async def is_author_blocked(key):
+            return key in blocked
+
+        async def create_review(venue_id, author, rating, body, key, user_id=None):
+            return {"id": 2, "venue_id": venue_id, "updated": False}
+        self._set(main.db, "block_review_author", block_review_author)
+        self._set(main.db, "is_author_blocked", is_author_blocked)
+        self._set(main.db, "create_review", create_review)
+        dev = {"x-device-id": "a" * 32}
+        review = {"author": "Гость", "rating": 5, "body": "Очень вкусно и недорого"}
+        self.assertEqual(self.client.post("/venues/16/reviews", json=review, headers=dev).status_code, 201)
+
+        utok = self._login("student", "Pass1234!")
+        self.assertEqual(self.client.post("/mod/reviews/1/block-author",
+                                          headers={"Authorization": f"Bearer {utok}"}).status_code, 403)
+        mh = {"Authorization": f"Bearer {self._login('moderator', 'Mod12345!')}"}
+        self.assertEqual(self.client.post("/mod/reviews/99/block-author", headers=mh).status_code, 404)
+        r = self.client.post("/mod/reviews/1/block-author", headers=mh)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(self.st.reviews[1]["status"], "hidden")
+        # the blocked device cannot post new reviews
+        self.assertEqual(self.client.post("/venues/16/reviews", json=review, headers=dev).status_code, 403)
+
+    def test_asset_links_only_when_configured(self):
+        self.assertEqual(self.client.get("/.well-known/assetlinks.json").status_code, 404)
+        self._set(main, "ANDROID_PACKAGE", "app.tiimdi.twa")
+        self._set(main, "ANDROID_CERT_SHA256", ["AA:BB"])
+        r = self.client.get("/.well-known/assetlinks.json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()[0]["target"]["package_name"], "app.tiimdi.twa")
 
 
 if __name__ == "__main__":

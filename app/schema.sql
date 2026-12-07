@@ -151,3 +151,10 @@ CREATE TABLE IF NOT EXISTS app_secrets (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+-- review authors blocked by moderators: device "d:...", hashed address "ip:..." or account "u:..."
+CREATE TABLE IF NOT EXISTS blocked_authors (
+    author_key TEXT PRIMARY KEY,
+    blocked_by INT REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ DEFAULT now()
+);

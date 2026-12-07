@@ -14,6 +14,7 @@ The plan is split into stages in order: each stage builds on the previous one.
 | Task | Why | Effort |
 |---|---|---|
 | ✅ Done (v0.24): GitHub Actions: image build, 79 tests and a smoke test of the full stack on every push | "Are the tests in CI?" is a common committee question; free for this repository | — |
+| ✅ Done (v0.25): new design, account deletion, privacy policy and terms, report and block for reviews, security headers, PWA; 85 tests | Needed for Google Play and the App Store (see `STORES.md`) | — |
 
 ---
 
@@ -51,7 +52,7 @@ sample size stated honestly in the thesis.
 - **3–5 partner venues** near the campus: they manage their own deals through the dashboard, a moderator reviews them.
 - **Pilot metrics:** weekly active users, deals per venue per week, share of confirmed prices, CTR of the results,
   "route" clicks, "wrong price" reports. These numbers then go into the thesis and into conversations with venues.
-- **Legal minimum.** The system stores emails, venue phone numbers and reviews, which are personal data.
+- **Legal minimum** (✅ policy, terms and consent at registration done in v0.25). The system stores emails, venue phone numbers and reviews, which are personal data.
   Before opening it to people, a privacy policy and consent at registration are needed
   (Law of the Republic of Kazakhstan "On Personal Data and Their Protection"). If venues are imported from OpenStreetMap,
   the source must be credited (ODbL license); 2GIS listings must not be copied (see `PRODUCT.md`).
@@ -64,7 +65,7 @@ sample size stated honestly in the thesis.
 - **Telegram bot.** Telegram is very popular in Kazakhstan, and opening a bot is easier than installing a separate app.
   The bot sends "new deal nearby" and "combo of the day at 12:00" and answers with the same AI chat (`/ai/ask`).
   Cheaper and faster than a native app.
-- **PWA.** Install to the phone's home screen, offline cache of the last results. Almost free for a single `index.html`.
+- **PWA** (✅ installable with an offline app shell in v0.25). Still open: offline cache of the last results.
 - **Student verification** via the university email domain → separate "student" deals. This is valuable to venues:
   a precisely targeted audience.
 - **Price freshness.** A "price confirmed 2 days ago" label, lower weight for old upvotes, automatic removal of deals

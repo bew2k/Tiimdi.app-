@@ -8,12 +8,12 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 from . import ai, auth, cache, db, ml, ranking
-from .config import CORS_ORIGINS, TRUST_PROXY
+from .config import ANDROID_CERT_SHA256, ANDROID_PACKAGE, CORS_ORIGINS, TRUST_PROXY
 from .profanity import has_profanity
 
 log = logging.getLogger("tiimdi.api")
@@ -41,7 +41,7 @@ app = FastAPI(
     title="Tiimdi API",
     description=("Geo-contextual food deals recommendation platform: PostGIS (ST_DWithin + GiST), Redis, "
                  "a ranking formula and a Learning-to-Rank ML model, AI chat, JWT + RBAC. Data is mock data from CSV."),
-    version="0.24.0",
+    version="0.25.0",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -53,6 +53,36 @@ app.add_middleware(
 )
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
+# Content Security Policy for the app pages: scripts and styles only from this site (plus the MapLibre CDN fallback),
+# map tiles only from OpenFreeMap, the Nunito font from Google Fonts, no framing by other sites.
+# Swagger UI (/docs, /redoc) loads its own scripts from a CDN, so it gets only the basic headers.
+CSP = ("default-src 'self'; "
+       "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; "
+       "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; "
+       "img-src 'self' data: blob: https:; "
+       "connect-src 'self' https://tiles.openfreemap.org; "
+       "worker-src 'self' blob:; child-src blob:; manifest-src 'self'; "
+       "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+_NO_CSP = ("/docs", "/redoc", "/openapi.json")
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    h = response.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=(), payment=(), usb=()")
+    h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    if not request.url.path.startswith(_NO_CSP):
+        h.setdefault("Content-Security-Policy", CSP)
+    https = request.url.scheme == "https" or (TRUST_PROXY and request.headers.get("x-forwarded-proto", "") == "https")
+    if https:
+        h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
+
 _DEVICE = re.compile(r"^[A-Za-z0-9-]{16,64}$")
 
 
@@ -60,7 +90,10 @@ def author_key(request: Request) -> str:
     """Who left the review: device ID from the X-Device-Id header, otherwise the client address.
     Without account login this protects against accidental repeats, not against deliberate vote/review stuffing."""
     d = request.headers.get("x-device-id", "")
-    return ("d:" + d) if _DEVICE.match(d) else "ip:" + client_id(request)
+    if _DEVICE.match(d):
+        return "d:" + d
+    # without a device ID the address is used, but only as a hash: raw IP addresses are not stored
+    return "ip:" + hashlib.sha256(("tiimdi:" + client_id(request)).encode()).hexdigest()[:24]
 
 
 def client_id(request: Request) -> str:
@@ -302,6 +335,29 @@ async def auth_me(user: dict = Depends(auth.get_current_user)):
     return {**user, "stats": stats}
 
 
+class DeleteAccountIn(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+@app.delete("/auth/me", tags=["auth"], summary="Delete the current account and its personal data (password required)")
+async def delete_me(body: DeleteAccountIn, user: dict = Depends(auth.get_current_user)):
+    if not await cache.rate_limit(f"rl:del:{user['id']}", limit=5, window=600):
+        raise HTTPException(429, "Слишком много попыток, подождите несколько минут")
+    if auth.DEMO_ENABLED and any(u["username"] == user["username"] for u in auth.DEMO_USERS):
+        raise HTTPException(403, "Демо-аккаунт удалить нельзя")
+    pw_hash = await db.get_password_hash(user["id"])
+    # 403, not 401: a wrong password must not sign the person out of the app
+    if not pw_hash or not auth.verify_password(body.password, pw_hash):
+        raise HTTPException(403, "Неверный пароль")
+    res = await db.delete_user(user["id"])
+    if res == "last_admin":
+        raise HTTPException(409, "Это единственный администратор: сначала назначьте другого")
+    if res == "not_found":
+        raise HTTPException(404, "User not found")
+    await cache.invalidate()                      # reviews and ratings in cached answers may have changed
+    return {"deleted": True}
+
+
 @app.get("/favorites", tags=["favorites"], summary="User's saved deals")
 async def get_favorites(user: dict = Depends(auth.get_current_user)):
     return {"items": await db.list_favorites(user["id"])}
@@ -471,6 +527,8 @@ async def add_review(venue_id: int, body: ReviewIn, request: Request, response: 
     if not await cache.rate_limit(f"rl:review:{client_id(request)}", limit=5, window=60):
         raise HTTPException(429, "Слишком часто, подождите минуту")
     key = f"u:{user['id']}" if user else author_key(request)
+    if await db.is_author_blocked(key):
+        raise HTTPException(403, "Модератор ограничил публикацию отзывов с этого устройства или аккаунта")
     if not await cache.rate_limit(f"rl:review:day:{key}", limit=20, window=86400):
         raise HTTPException(429, "Слишком много отзывов за сутки")
     author_name = (user.get("display_name") or user["username"]) if user else body.author.strip()
@@ -583,6 +641,16 @@ async def mod_review_visibility(review_id: int, body: ReviewVisibilityIn,
     return res
 
 
+@app.post("/mod/reviews/{review_id}/block-author", tags=["moderation"],
+          summary="Block a review's author: hide their reviews, stop new ones, lock an ordinary account")
+async def mod_block_author(review_id: int, user: dict = Depends(auth.require_roles("mod", "admin"))):
+    res = await db.block_review_author(review_id, user["id"])
+    if not res:
+        raise HTTPException(404, "Review not found")
+    await cache.invalidate()
+    return res
+
+
 @app.get("/admin/users", tags=["admin"])
 async def admin_list_users(user: dict = Depends(auth.require_roles("admin"))):
     return {"items": await db.list_users_for_admin()}
@@ -618,7 +686,9 @@ async def track_event(body: EventIn, request: Request,
     ip = client_id(request)
     if not await cache.rate_limit(f"rl:ev:{ip}", limit=120, window=60):
         raise HTTPException(429, "Too many events")
-    ctx = {"lat": body.lat, "lon": body.lon, "radius": body.radius, "budget": body.budget}
+    # privacy: the search point is stored rounded to ~100 m, enough for the distance feature of the model
+    ctx = {"lat": None if body.lat is None else round(body.lat, 3), "lon": None if body.lon is None else round(body.lon, 3),
+           "radius": body.radius, "budget": body.budget}
     eid = await db.log_event(
         user["id"] if user else None, author_key(request),
         body.event_type, body.deal_id, body.venue_id, body.position, body.score, ctx=ctx)
@@ -752,3 +822,34 @@ async def mod_resolve_support(ticket_id: int, body: SupportResolveIn,
 async def index():
     # no-cache: the browser always checks for a fresh version of the UI after an update
     return FileResponse(os.path.join(STATIC, "index.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/privacy", include_in_schema=False)
+async def privacy_policy():
+    return FileResponse(os.path.join(STATIC, "privacy.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/terms", include_in_schema=False)
+async def terms_of_use():
+    return FileResponse(os.path.join(STATIC, "terms.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/manifest.webmanifest", include_in_schema=False)
+async def web_manifest():
+    return FileResponse(os.path.join(STATIC, "manifest.webmanifest"), media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+async def service_worker():
+    # served from the root so the worker controls the whole app; no-cache so updates arrive quickly
+    return FileResponse(os.path.join(STATIC, "sw.js"), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/.well-known/assetlinks.json", include_in_schema=False)
+async def asset_links():
+    """Digital Asset Links for the Google Play wrapper (Trusted Web Activity). Off until both env vars are set."""
+    if not (ANDROID_PACKAGE and ANDROID_CERT_SHA256):
+        raise HTTPException(404, "Not configured")
+    return JSONResponse([{"relation": ["delegate_permission/common.handle_all_urls"],
+                          "target": {"namespace": "android_app", "package_name": ANDROID_PACKAGE,
+                                     "sha256_cert_fingerprints": ANDROID_CERT_SHA256}}])

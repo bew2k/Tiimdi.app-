@@ -1,4 +1,4 @@
-# Tiimdi.app (v0.24)
+# Tiimdi.app (v0.25)
 
 [![tests](https://github.com/bew2k/Tiimdi.app-/actions/workflows/tests.yml/badge.svg)](https://github.com/bew2k/Tiimdi.app-/actions/workflows/tests.yml)
 
@@ -11,6 +11,7 @@ Portfolio project, showcase version.
 **Highlights**
 - PostGIS radius search (`ST_DWithin` on a GiST index), ranking formula `0.35·discount + 0.25·cheapness + 0.25·proximity + 0.15·upvotes`
 - Learning-to-Rank (v0.24): logistic regression trained with IRLS on impressions and clicks, position-bias correction, personalization by favorite category, champion/challenger against the formula, explanations on the deal card (see [ML ranking](#ml-ranking-learning-to-rank))
+- v0.25: calmer redesign (peach and pine palette, line icons, secondary features moved into Profile and the assistant) and store readiness: in-app account deletion, privacy policy and terms, report and block for reviews, security headers, installable PWA, Android app links (see [Mobile stores](#mobile-stores-v025))
 - JWT auth (bcrypt) and role-based access control: `user`, `business`, `mod`, `admin`; business / moderator / admin dashboards with a moderation workflow
 - Secure-by-default setup: demo accounts off, per-install JWT secret, token revocation, demo staff accounts blocked on the public tunnel (see [Accounts and security](#accounts-and-security-v023))
 - Redis: versioned response cache, rate limits, one upvote per client per day
@@ -18,7 +19,7 @@ Portfolio project, showcase version.
 - Deal formats `regular`, `surprise_box`, `happy_hour`; dish search across venue menus; "combo for my budget" builder
 - Interaction events (impressions with context, clicks, saves, upvotes) logged and used to train the ranking model; PostGIS vs Redis benchmark, including a scale run up to 1M points
 - Single-file frontend: fuzzy search (typos, synonyms, wrong keyboard layout), ru / kk / en, accessibility settings, reviews, saved deals
-- 79 unit and API tests, no network or keys needed; GitHub Actions builds the image, runs them and smoke-tests the full stack on every push
+- 85 unit and API tests, no network or keys needed; GitHub Actions builds the image, runs them and smoke-tests the full stack on every push
 
 ## Screenshots
 
@@ -30,7 +31,12 @@ Portfolio project, showcase version.
 </p>
 <p>
   <img src="docs/screenshots/dark-theme.png" width="24%" alt="Dark theme">
+  <img src="docs/screenshots/feed.png" width="24%" alt="Nearby deals">
+  <img src="docs/screenshots/profile-tab.png" width="24%" alt="Profile and settings">
+  <img src="docs/screenshots/assistant.png" width="24%" alt="Assistant">
 </p>
+
+Screenshots use made-up venues and prices.
 
 API documentation (Swagger):
 
@@ -85,6 +91,20 @@ export $(grep -v '^#' .env | xargs) && uvicorn app.main:app --reload
 - **Network defaults.** `TRUST_PROXY=0` (X-Forwarded-For is ignored unless you run behind a proxy) and CORS allows only
   `http://localhost:8000` by default.
 
+## Mobile stores (v0.25)
+
+- **Account deletion.** Profile → Account → Delete account (password required), `DELETE /auth/me`. Removes the account and everything
+  linked to it: reviews, favorites, upvotes, support tickets, venue requests, usage events. The last administrator and demo accounts cannot be deleted.
+- **User content.** Reviews pass a profanity filter; "Report" hides the author for the reporter at once and puts the review in the moderator queue;
+  a moderator can block the author (`POST /mod/reviews/{id}/block-author`): all their reviews are hidden, new ones are refused and their account is locked.
+- **Legal pages.** `/privacy` and `/terms` (Russian and English); the terms are accepted on registration and shown next to the review form.
+- **Security headers.** Content-Security-Policy, HSTS over HTTPS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy on every page except `/docs`.
+- **Less personal data.** Client IPs are stored only as salted hashes, event coordinates are rounded to about 100 m, events are kept 12 months.
+- **Installable.** `manifest.webmanifest`, service worker, maskable icons; `/.well-known/assetlinks.json` for an Android TWA when `ANDROID_PACKAGE` and `ANDROID_CERT_SHA256` are set.
+- **No hidden features.** The old secret logo login is gone; staff dashboards appear only for staff roles.
+
+How to build the Google Play and App Store packages, and what only the operator can do (domain, legal name, moderators): [`docs/STORES.md`](docs/STORES.md).
+
 ## API endpoints
 
 | Method | URL | Description |
@@ -97,6 +117,7 @@ export $(grep -v '^#' .env | xargs) && uvicorn app.main:app --reload
 | GET | `/deals/{id}` · `/venues/nearby` | Deal details (unpublished ones only for author, owner and staff) · venues within a radius |
 | GET | `/menu/search?q&lat&lon` | Dish search in the menus of nearby venues |
 | POST | `/auth/register` · `/auth/login` · GET `/auth/me` | Registration, login (JWT, bcrypt), profile and points |
+| DELETE | `/auth/me` | Delete your account and its data (password required; 5 per 10 min) |
 | GET | `/auth/demo-accounts` | Quick-login buttons (only with `DEMO_ACCOUNTS=1`) |
 | POST | `/venues` | Register a venue (business / mod / admin) |
 | POST | `/deals` | Add a deal (business: own venue only, goes to moderation; 10/min limit) |
@@ -109,6 +130,8 @@ export $(grep -v '^#' .env | xargs) && uvicorn app.main:app --reload
 | POST | `/ai/ask` · GET `/combo/suggest` | AI chat over real data · combo for a budget |
 | POST | `/support` | Support ticket |
 | POST | `/events` | Interaction events for learning-to-rank |
+| POST | `/mod/reviews/{id}/block-author` | Block a review author: hide all their reviews, refuse new ones, lock the account (mod / admin) |
+| GET | `/privacy` · `/terms` · `/manifest.webmanifest` · `/sw.js` · `/.well-known/assetlinks.json` | Legal pages, PWA files, Android app links |
 | — | `/business/*` · `/mod/*` · `/admin/*` | Business analytics · moderation (applications, deals, reviews, tickets) · roles, overview, CTR, benchmark |
 | GET | `/health` · `/ai/status` | API, Redis, AI and demo-mode status |
 
@@ -162,10 +185,11 @@ Configuration: `AI_PROVIDER=mock` (default, no keys needed) or `openai_compat` (
 ```bash
 docker compose exec api python -m unittest discover -s tests -v
 ```
-79 tests, no network or keys needed: `test_ranking.py` (formula), `test_ml.py` (features, IRLS, position correction,
+85 tests, no network or keys needed: `test_ranking.py` (formula), `test_ml.py` (features, IRLS, position correction,
 NDCG/AUC metrics, simulator, serving), `test_guard.py` (circuit breaker, daily quota),
 `test_ai.py` (all AI failure scenarios, chat query parsing), `test_profanity.py` (review filter), `test_api.py`
-(JWT, roles, moderation, demo mode, tunnel guard, token revocation, `ml` sorting, admin-only training;
+(JWT, roles, moderation, demo mode, tunnel guard, token revocation, `ml` sorting, admin-only training,
+account deletion, author blocking, security headers, legal and PWA files;
 the DB and Redis are replaced with in-memory fakes).
 GitHub Actions (`.github/workflows/tests.yml`) builds the image, runs the tests and starts the full stack on every push.
 
@@ -178,10 +202,11 @@ Scale run: `docker compose exec api python scripts/benchmark.py --scale` (1k to 
 
 ## Interface
 
-- Tabs: Map, Nearby (cards), Saved (finished deals turn grey and disappear after 3 days), Dashboard (business / moderator / admin only), Profile (levels, achievements, settings).
+- Tabs: Map, Nearby (cards), Saved (finished deals turn grey and disappear after 3 days), Profile (account, settings, help, privacy and terms); Dashboard appears only for business / moderator / admin.
+- The map screen keeps only search, quick chips and two buttons; categories, radius, budget and sorting are in the filter panel.
 - Venue page with tabs: Deals, Menu, Reviews, Contacts; reviews can be left by users.
 - Search with autocorrection: typos, synonyms, wrong keyboard layout.
-- AI assistant chat with deal, dish and combo suggestions and a support form.
+- Assistant (the sparkle button on the map) with deal, dish and combo suggestions and a support form.
 - Settings: language (Russian, Kazakh, English), text size, inverted colors, grayscale mode, reduced motion, light/dark/auto theme.
 - Map: flat from afar, 3D buildings on zoom; bounded to Almaty and its surroundings.
 - Product decisions and roles: `docs/PRODUCT.md`.
@@ -191,10 +216,10 @@ Scale run: `docker compose exec api python scripts/benchmark.py --scale` (1k to 
 ```
 app/        main.py (API) · auth.py (JWT, RBAC, demo accounts) · ai.py (AI providers, chat) · guard.py (circuit breaker, daily quota)
             cache.py (Redis) · db.py (PostGIS, CSV seeding) · ranking.py (formula) · ml.py (Learning-to-Rank) · config.py · schema.sql
-static/     index.html (the whole frontend in one file) · vendor/maplibre (map library)
+static/     index.html (the whole frontend in one file) · privacy.html, terms.html · manifest.webmanifest, sw.js, icons/ · vendor/maplibre
 data/       venues.csv, deals.csv, menu.csv (headers only)
 scripts/    benchmark.py (PostGIS vs Redis, --scale) · ml_experiment.py (ML experiment)
-tests/      unittest      postman/   request collection      docs/   PRODUCT.md, ML.md, ROADMAP.md
+tests/      unittest      postman/   request collection      docs/   PRODUCT.md, ML.md, ROADMAP.md, STORES.md
 .github/    workflows/tests.yml (CI)
 ```
 
@@ -215,7 +240,8 @@ tests/      unittest      postman/   request collection      docs/   PRODUCT.md,
 - Change the DB password in `docker-compose.yml`, do not publish the DB and Redis ports.
 - Put an HTTPS reverse proxy (Caddy / nginx) in front and set `TRUST_PROXY=1` (only behind a proxy).
 - AI keys go only into `.env`, never into Git.
+- Publishing to Google Play or the App Store: [`docs/STORES.md`](docs/STORES.md).
 
 ## Roadmap
 
-A campus pilot with an A/B test of the ML ranking on real users, LightGBM LambdaRank, a Telegram bot, PWA, surprise-box reservations. Details: [`docs/ROADMAP.md`](docs/ROADMAP.md).
+A campus pilot with an A/B test of the ML ranking on real users, LightGBM LambdaRank, a Telegram bot, store releases, surprise-box reservations. Details: [`docs/ROADMAP.md`](docs/ROADMAP.md).
