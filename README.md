@@ -106,6 +106,12 @@ export $(grep -v '^#' .env | xargs) && uvicorn app.main:app --reload
 
 How to build the Google Play and App Store packages, and what only the operator can do (domain, legal name, moderators): [`docs/STORES.md`](docs/STORES.md).
 
+## Mobile app
+
+A native Android and iOS app lives in [`mobile/`](mobile/README.md): Expo (React Native, TypeScript), the same REST API, native MapLibre map,
+ru / kk / en, dark theme and low-vision mode. Run it with `cd mobile && npm install && npx expo start`; store builds are made in the cloud
+with EAS, so iOS needs no Mac. Details: [`mobile/README.md`](mobile/README.md).
+
 ## API endpoints
 
 | Method | URL | Description |
@@ -220,6 +226,7 @@ Scale run: `docker compose exec api python scripts/benchmark.py --scale` (1k to 
 ```
 app/        main.py (API) · auth.py (JWT, RBAC, demo accounts) · ai.py (AI providers, chat) · guard.py (circuit breaker, daily quota)
             cache.py (Redis) · db.py (PostGIS, CSV seeding) · ranking.py (formula) · ml.py (Learning-to-Rank) · config.py · schema.sql
+mobile/     the Expo app for Android and iOS (see mobile/README.md)
 static/     index.html (the whole frontend in one file) · privacy.html, terms.html · manifest.webmanifest, sw.js, icons/ · vendor/maplibre
 data/       venues.csv, deals.csv, menu.csv (headers only)
 scripts/    benchmark.py (PostGIS vs Redis, --scale) · ml_experiment.py (ML experiment)

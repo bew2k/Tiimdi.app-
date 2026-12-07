@@ -6,3 +6,5 @@ __pycache__/
 postman/
 diploma/
 docs/
+# the Expo app is built separately (see mobile/README.md); keeps node_modules out of the API image build
+mobile/
