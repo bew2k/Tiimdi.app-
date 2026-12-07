@@ -11,7 +11,7 @@ Portfolio project, showcase version.
 **Highlights**
 - PostGIS radius search (`ST_DWithin` on a GiST index), ranking formula `0.35·discount + 0.25·cheapness + 0.25·proximity + 0.15·upvotes`
 - Learning-to-Rank (v0.24): logistic regression trained with IRLS on impressions and clicks, position-bias correction, personalization by favorite category, champion/challenger against the formula, explanations on the deal card (see [ML ranking](#ml-ranking-learning-to-rank))
-- v0.25: calmer redesign (peach and pine palette, line icons, secondary features moved into Profile and the assistant) and store readiness: in-app account deletion, privacy policy and terms, report and block for reviews, security headers, installable PWA, Android app links (see [Mobile stores](#mobile-stores-v025))
+- v0.25: calmer redesign (peach and pine palette, line icons, a clean map screen, icon tab bar, secondary features moved into Settings, the filter panel and the assistant) and store readiness: in-app account deletion, privacy policy and terms, report and block for reviews, security headers, installable PWA, Android app links (see [Mobile stores](#mobile-stores-v025))
 - JWT auth (bcrypt) and role-based access control: `user`, `business`, `mod`, `admin`; business / moderator / admin dashboards with a moderation workflow
 - Secure-by-default setup: demo accounts off, per-install JWT secret, token revocation, demo staff accounts blocked on the public tunnel (see [Accounts and security](#accounts-and-security-v023))
 - Redis: versioned response cache, rate limits, one upvote per client per day
@@ -32,7 +32,7 @@ Portfolio project, showcase version.
 <p>
   <img src="docs/screenshots/dark-theme.png" width="24%" alt="Dark theme">
   <img src="docs/screenshots/feed.png" width="24%" alt="Nearby deals">
-  <img src="docs/screenshots/profile-tab.png" width="24%" alt="Profile and settings">
+  <img src="docs/screenshots/profile-tab.png" width="24%" alt="Settings">
   <img src="docs/screenshots/assistant.png" width="24%" alt="Assistant">
 </p>
 
@@ -93,7 +93,7 @@ export $(grep -v '^#' .env | xargs) && uvicorn app.main:app --reload
 
 ## Mobile stores (v0.25)
 
-- **Account deletion.** Profile → Account → Delete account (password required), `DELETE /auth/me`. Removes the account and everything
+- **Account deletion.** Settings → Profile → Delete account (password required), `DELETE /auth/me`. Removes the account and everything
   linked to it: reviews, favorites, upvotes, support tickets, venue requests, usage events. The last administrator and demo accounts cannot be deleted.
 - **User content.** Reviews pass a profanity filter; "Report" hides the author for the reporter at once and puts the review in the moderator queue;
   a moderator can block the author (`POST /mod/reviews/{id}/block-author`): all their reviews are hidden, new ones are refused and their account is locked.
@@ -202,12 +202,13 @@ Scale run: `docker compose exec api python scripts/benchmark.py --scale` (1k to 
 
 ## Interface
 
-- Tabs: Map, Nearby (cards), Saved (finished deals turn grey and disappear after 3 days), Profile (account, settings, help, privacy and terms); Dashboard appears only for business / moderator / admin.
-- The map screen keeps only search, quick chips and two buttons; categories, radius, budget and sorting are in the filter panel.
+- Tabs: Map, Nearby (cards), Saved (finished deals turn grey and disappear after 3 days), Settings (gear: profile, language, theme, low-vision mode, help, privacy and terms); Dashboard appears only for business / moderator / admin.
+  The tab bar shows icons; the active tab also shows its name.
+- The map screen keeps only search, the filter button and two round buttons; categories, deal type, radius, budget and sorting are in the filter panel. The list of deals lives in the Nearby tab.
 - Venue page with tabs: Deals, Menu, Reviews, Contacts; reviews can be left by users.
 - Search with autocorrection: typos, synonyms, wrong keyboard layout.
 - Assistant (the sparkle button on the map) with deal, dish and combo suggestions and a support form.
-- Settings: language (Russian, Kazakh, English), text size, inverted colors, grayscale mode, reduced motion, light/dark/auto theme.
+- Settings: language (Russian, Kazakh, English), light/dark/auto theme, one low-vision mode (larger text and higher contrast); animations follow the system "reduce motion" setting.
 - Map: flat from afar, 3D buildings on zoom; bounded to Almaty and its surroundings.
 - Product decisions and roles: `docs/PRODUCT.md`.
 

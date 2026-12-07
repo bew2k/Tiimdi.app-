@@ -50,7 +50,7 @@
   svg.i { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 
   /* ---------- map ---------- */
-  .mapwrap { position:relative; flex:1; min-height:0; background:#ece6dc; overflow:hidden; }   /* the lowered sheet must not show around the nav pill */
+  .mapwrap { position:relative; flex:1; min-height:0; background:#ece6dc; overflow:hidden; }
   #map { position:absolute; inset:0; z-index:0; }          /* z-index:0 keeps map pins under the filter panel */
   .top { position:absolute; z-index:700; left:14px; right:14px; top:calc(14px + env(safe-area-inset-top)); display:grid; grid-template-columns:minmax(0,1fr); gap:10px; pointer-events:none; }
   .top > * { pointer-events:auto; }
@@ -87,7 +87,7 @@
   .panel input, .panel select, dialog input, dialog select { font:600 14px var(--font); padding:10px 12px; border:0; border-radius:12px; background:var(--soft); color:var(--ink); width:100%; outline:2px solid transparent; }
   .panel input:focus, .panel select:focus, dialog input:focus, dialog select:focus { outline-color:var(--violet2); }
 
-  .fabs { position:absolute; z-index:500; right:14px; bottom:76px; display:grid; gap:10px; justify-items:end; }
+  .fabs { position:absolute; z-index:500; right:14px; bottom:18px; display:grid; gap:10px; justify-items:end; }
   .fab { width:50px; height:50px; border-radius:50%; border:0; background:var(--surface); color:var(--ink); box-shadow:var(--sh); cursor:pointer; display:grid; place-items:center; padding:0; }
   .fab svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .fab.ai { background:var(--violet); color:var(--on-pri); box-shadow:0 8px 20px rgba(31,74,65,.30); }
@@ -116,41 +116,6 @@
   .comp-tbl tr.me-row { background:var(--lav); font-weight:700; }
   @keyframes pulseRing { 0% { box-shadow:0 0 0 0 rgba(58,110,232,.40), 0 3px 8px rgba(0,0,0,.15); } 70% { box-shadow:0 0 0 14px rgba(58,110,232,0), 0 3px 8px rgba(0,0,0,.15); } 100% { box-shadow:0 0 0 0 rgba(58,110,232,0), 0 3px 8px rgba(0,0,0,.15); } }
 
-  /* bottom sheet: sand ground, list in a white card */
-  .sheet { position:absolute; z-index:600; left:0; right:0; bottom:0; height:calc(100% - 84px); display:flex; flex-direction:column; background:var(--bg); border-radius:28px 28px 0 0; box-shadow:0 -8px 24px rgba(60,45,25,.12); transition:transform .26s cubic-bezier(.2,.8,.2,1); will-change:transform; }
-  .sheet[data-s=peek] { transform:translateY(calc(100% - 176px)); }
-  .sheet[data-s=half] { transform:translateY(46%); }
-  .sheet[data-s=full] { transform:translateY(0); }
-  .sheet.drag { transition:none; }
-  #shandle { flex:none; touch-action:none; cursor:grab; padding:9px 20px 10px; user-select:none; -webkit-user-select:none; }
-  #shandle i { display:block; width:40px; height:5px; border-radius:3px; background:var(--soft2); margin:0 auto 12px; }
-  #shandle .row1 { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
-  #shandle b { font:800 20px var(--font); letter-spacing:-.3px; }
-  #shandle em { font-style:normal; font-weight:700; font-size:13px; color:var(--mut); }
-  .sbody { flex:1; min-height:0; overflow-y:auto; padding:0 14px 20px; -webkit-overflow-scrolling:touch; }
-  .sheet[data-s=peek] .sbody { overflow:hidden; }
-  .sbody .advice { margin:0 0 10px; }
-  .sheet[data-s=peek] .advice { display:none; }
-  #sheetList { background:var(--surface); border-radius:22px; padding:0 14px; }
-  #sheetList:empty { display:none; }
-  #sheetList > .empty { padding:28px 10px; }
-  .srow { display:flex; align-items:center; gap:12px; padding:11px 0; cursor:pointer; border-bottom:1px solid var(--line); }
-  .srow:last-child { border-bottom:0; }
-  .srow:active { opacity:.7; }
-  .srow .th { position:relative; flex:none; width:52px; height:52px; border-radius:16px; display:grid; place-items:center; overflow:hidden; }
-  .srow .th img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-  .srow .mid { flex:1; min-width:0; display:grid; gap:1px; }
-  .srow .mid b { font:800 15px/1.25 var(--font); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .srow .mid span { font-size:13px; color:var(--mut); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .srow .mid i { font-style:normal; }
-  .srow .mid .open { color:var(--ok); }
-  .srow .mid .menuhit { color:var(--violet); }
-  .srow .rt { flex:none; text-align:right; display:grid; gap:1px; justify-items:end; }
-  .srow .rt b { font:800 17px var(--font); }
-  .srow .rt s { font-size:12px; font-weight:600; color:var(--faint); }
-  .srow .rt i { font-style:normal; font:800 12px var(--font); color:var(--orange); }
-  .fabs { bottom:calc(176px + 14px) !important; transition:opacity .2s; }
-  .fabs.hide { opacity:0; pointer-events:none; }
   .fab:active, .btn:active, .chip:active, .iconbtn:active { transform:translateY(1px) scale(.98); }
   .maplibregl-canvas { outline:none; }
 
@@ -337,11 +302,13 @@
   .fine a { font-weight:800; }
 
   /* nav: a floating white pill, the active tab is filled */
-  nav { flex:none; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:2px; background:var(--surface); margin:6px 14px calc(10px + env(safe-area-inset-bottom)); padding:6px; border-radius:26px; box-shadow:0 8px 24px rgba(60,45,25,.10); position:relative; z-index:700; }
-  nav button { border:0; background:transparent; padding:6px 0; min-height:50px; font:800 11px var(--font); color:var(--mut); cursor:pointer; display:grid; gap:2px; justify-items:center; align-content:center; border-radius:20px; }
-  nav button svg { width:21px; height:21px; stroke-width:2.1; }
+  nav { flex:none; display:flex; gap:4px; background:var(--surface); margin:6px 14px calc(10px + env(safe-area-inset-bottom)); padding:6px; border-radius:26px; box-shadow:0 8px 24px rgba(60,45,25,.10); position:relative; z-index:700; }
+  nav button { flex:1 1 0; min-width:0; border:0; background:transparent; padding:0 10px; min-height:52px; font:800 14px var(--font); color:var(--mut); cursor:pointer; display:flex; gap:8px; align-items:center; justify-content:center; border-radius:20px; transition:background-color .2s; }
+  nav button svg { flex:none; width:23px; height:23px; stroke-width:2; }
+  nav button span { display:none; white-space:nowrap; }
   nav button[hidden] { display:none; }
-  nav button.on { background:var(--violet); color:var(--on-pri); }
+  nav button.on { flex:0 0 auto; padding:0 20px 0 18px; background:var(--violet); color:var(--on-pri); }   /* the active pill is as wide as its name */
+  nav button.on span { display:inline; }
 
   dialog { zoom:var(--zoom); border:0; border-radius:28px; padding:22px; width:min(400px,92vw); box-shadow:0 30px 70px rgba(30,43,39,.25); background:var(--surface); color:var(--ink); }
   dialog::backdrop { background:rgba(30,43,39,.45); backdrop-filter:blur(3px); }
@@ -350,7 +317,6 @@
   .toast { position:absolute; z-index:2500; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translate(-50%,20px); opacity:0; pointer-events:none; background:#1e2b27; color:#fff; font:700 14px/1.35 var(--font); padding:12px 18px; border-radius:18px; box-shadow:0 10px 28px rgba(0,0,0,.25); transition:transform .22s, opacity .22s; width:max-content; max-width:min(88%,360px); text-align:center; }
   .toast.on { transform:translate(-50%,0); opacity:1; }
 
-  html.still *, html.still *::before, html.still *::after { animation:none !important; transition:none !important; }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 
   .ptabs { display:flex; gap:4px; overflow-x:auto; background:var(--soft2); border-radius:18px; padding:4px; margin:8px 0 14px; scrollbar-width:none; }
@@ -406,6 +372,10 @@
   html.dark .crown { background:var(--acc); color:#1e2b27; }
   html.dark .pin .lbl { color:#eef1ec; text-shadow:-1px -1px 0 #121a17,1px -1px 0 #121a17,-1px 1px 0 #121a17,1px 1px 0 #121a17,0 0 4px #121a17; }
   html.dark .pin .lbl small { color:#f7b98e; }
+  html.lv { --mut:#36423d; --faint:#525d57; --line:#d9cfc1; --soft:#ece4d7; }
+  html.dark.lv { --mut:#d2d9d4; --faint:#aab4ae; --line:#3c4c45; }
+  html.lv .pin .lbl { font-weight:900; }
+  .row .sub2 { display:block; font-size:12px; font-weight:600; color:var(--mut); margin-top:2px; }
   html.dark .maplibregl-canvas { filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.92); }
 </style>
 </head>
@@ -426,11 +396,12 @@
           </label>
           <button class="iconbtn" id="tune" type="button" data-ia="filters" aria-expanded="false" aria-controls="panel"><svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span class="dot"></span></button>
         </div>
-        <div class="chips" id="chips"></div>
         <div class="hint" id="hint" hidden></div>
         <div class="panel" id="panel">
           <div class="pcap" data-i="f_cats"></div>
           <div class="chips" id="catChips"></div>
+          <div class="pcap" data-i="f_kind"></div>
+          <div class="chips" id="kindChips"></div>
           <div class="pcap" data-i="f_more"></div>
           <label><span data-i="radius"></span><input type="number" id="radius" value="800" min="100" max="5000" step="100"></label>
           <label><span data-i="budget"></span><input type="number" id="budget" value="1200" min="100" step="100"></label>
@@ -443,13 +414,6 @@
         <button class="fab ai" id="aiOpen" type="button" data-ia="assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.7 4.8 4.8 1.7-4.8 1.7L12 16.5l-1.7-4.8L5.5 10l4.8-1.7z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></button>
         <button class="fab" id="geo" type="button" data-ia="locate"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       </div>
-      <div class="sheet" id="sheet" data-s="peek">
-        <div id="shandle" role="button" tabindex="0" data-ia="list_near"><i></i><div class="row1"><b id="sTitle">…</b><em id="sSub"></em></div></div>
-        <div class="sbody" id="sbody">
-          <div class="advice" id="advice" hidden><span class="bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2z"/></svg></span><div id="adviceText"></div></div>
-          <div id="sheetList"></div>
-        </div>
-      </div>
       <span id="stat" hidden></span>
     </div>
   </section>
@@ -458,7 +422,8 @@
   <section class="view" id="v-feed">
     <div class="page">
       <h2 data-i="feed_title"></h2>
-      <p class="sub" data-i="feed_sub"></p>
+      <p class="sub" id="feedSub"></p>
+      <div class="advice" id="advice" hidden><span class="bot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2z"/></svg></span><div id="adviceText"></div></div>
       <div class="stack" id="feed"></div>
     </div>
   </section>
@@ -478,7 +443,7 @@
     <div class="page" id="cabPage"></div>
   </section>
 
-  <!-- PROFILE TAB: account row, settings, help and legal -->
+  <!-- SETTINGS TAB (gear): profile row, settings, help and legal -->
   <section class="view" id="v-settings">
     <div class="page">
       <h2 data-i="nav_settings"></h2>
@@ -490,9 +455,7 @@
       </div>
       <div class="sec" data-i="s_access"></div>
       <div class="set">
-        <div class="row"><span data-i="s_size"></span><div class="seg" id="segSize"><button class="btn" data-size="1">A</button><button class="btn" data-size="1.15">A+</button><button class="btn" data-size="1.3">A++</button></div></div>
-        <div class="row"><span data-i="s_gray"></span><button class="sw" id="swGray" role="switch" aria-checked="false" data-ia="s_gray"></button></div>
-        <div class="row"><span data-i="s_still"></span><button class="sw" id="swStill" role="switch" aria-checked="false" data-ia="s_still"></button></div>
+        <div class="row"><span><span data-i="s_lv"></span><span class="sub2" data-i="s_lv_sub"></span></span><button class="sw" id="swLv" role="switch" aria-checked="false" data-ia="s_lv"></button></div>
       </div>
       <div class="sec" data-i="s_help"></div>
       <div class="menu-list">
@@ -500,13 +463,12 @@
         <div class="menu-item" id="setAbout" role="button" tabindex="0"><span data-i="m_about"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></div>
         <a class="menu-item" href="/privacy" target="_blank" rel="noopener"><span data-i="m_privacy"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
         <a class="menu-item" href="/terms" target="_blank" rel="noopener"><span data-i="m_terms"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
-        <div class="menu-item" id="setReset" role="button" tabindex="0"><span data-i="s_reset"></span></div>
       </div>
       <p class="credit" id="verCredit">Tiimdi 0.25 · <span data-i="map_credit"></span> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, OpenFreeMap</p>
     </div>
   </section>
 
-  <!-- ACCOUNT (opens from the account row) -->
+  <!-- PROFILE (opens from the profile row in settings) -->
   <section class="view" id="v-profile">
     <div class="page">
       <div class="topback"><button id="pfBack" type="button" data-ia="back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><h2 data-i="nav_profile"></h2></div>
@@ -586,11 +548,11 @@
   </div>
 
   <nav id="nav" aria-label="Tiimdi">
-    <button data-v="map" class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-i="nav_map"></span></button>
-    <button data-v="feed"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/></svg><span data-i="nav_feed"></span></button>
-    <button data-v="saved"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8C20 15.4 12 20 12 20z"/></svg><span data-i="nav_saved"></span></button>
-    <button data-v="cab" id="navCab" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span data-i="nav_cab"></span></button>
-    <button data-v="settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-i="nav_settings"></span></button>
+    <button data-v="map" class="on" data-ia="nav_map"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-i="nav_map"></span></button>
+    <button data-v="feed" data-ia="nav_feed"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h0M4 12h0M4 18h0"/></svg><span data-i="nav_feed"></span></button>
+    <button data-v="saved" data-ia="nav_saved"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8C20 15.4 12 20 12 20z"/></svg><span data-i="nav_saved"></span></button>
+    <button data-v="cab" id="navCab" hidden data-ia="nav_cab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span data-i="nav_cab"></span></button>
+    <button data-v="settings" data-ia="nav_settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.14 5.05L10.33 2.55L13.67 2.55L13.86 5.05A7.2 7.2 0 0 1 15.6 5.76L17.51 4.14L19.86 6.49L18.24 8.4A7.2 7.2 0 0 1 18.95 10.14L21.45 10.33L21.45 13.67L18.95 13.86A7.2 7.2 0 0 1 18.24 15.6L19.86 17.51L17.51 19.86L15.6 18.24A7.2 7.2 0 0 1 13.86 18.95L13.67 21.45L10.33 21.45L10.14 18.95A7.2 7.2 0 0 1 8.4 18.24L6.49 19.86L4.14 17.51L5.76 15.6A7.2 7.2 0 0 1 5.05 13.86L2.55 13.67L2.55 10.33L5.05 10.14A7.2 7.2 0 0 1 5.76 8.4L4.14 6.49L6.49 4.14L8.4 5.76A7.2 7.2 0 0 1 10.14 5.05Z"/><circle cx="12" cy="12" r="3"/></svg><span data-i="nav_settings"></span></button>
   </nav>
 </div>
 
@@ -771,7 +733,7 @@ async function apiFetch(url, opts = {}) {
 
 /* ================= языки ================= */
 const I18N = {
-ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Профиль', p_rev:'Отзывы', p_contacts:'Контакты', open_now:'Открыто', closed_now:'Закрыто', hours:'Часы работы', phone:'Телефон', rev_write:'Оставить отзыв', rev_ph:'Что понравилось, что нет?', rev_send:'Отправить', rev_empty:'Отзывов пока нет. Оставьте первый!', call:'Позвонить', empty_area:'Рядом пока нет заведений. Мы добавляем их по всему городу', by_value:'по выгоде', rev_ok:'Спасибо за отзыв!', rev_bad:'Отзыв содержит недопустимые слова. Измените текст и отправьте снова', rev_often:'Слишком часто. Попробуйте через минуту', rev_upd:'Отзыв обновлён', rev_once:'Один отзыв на заведение: повторная отправка заменит прежний', rev_need:'Поставьте оценку и напишите пару слов', verified:'Подтверждён', prog_hint:'Нажмите, чтобы открыть достижения', s_general:'Основное', biz_pending:'Заявка заведения на проверке:', nav_saved:'Избранное', nav_cab:'Кабинет', nav_profile:'Аккаунт',
+ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Настройки', p_rev:'Отзывы', p_contacts:'Контакты', open_now:'Открыто', closed_now:'Закрыто', hours:'Часы работы', phone:'Телефон', rev_write:'Оставить отзыв', rev_ph:'Что понравилось, что нет?', rev_send:'Отправить', rev_empty:'Отзывов пока нет. Оставьте первый!', call:'Позвонить', empty_area:'Рядом пока нет заведений. Мы добавляем их по всему городу', by_value:'по выгоде', rev_ok:'Спасибо за отзыв!', rev_bad:'Отзыв содержит недопустимые слова. Измените текст и отправьте снова', rev_often:'Слишком часто. Попробуйте через минуту', rev_upd:'Отзыв обновлён', rev_once:'Один отзыв на заведение: повторная отправка заменит прежний', rev_need:'Поставьте оценку и напишите пару слов', verified:'Подтверждён', prog_hint:'Нажмите, чтобы открыть достижения', s_general:'Основное', biz_pending:'Заявка заведения на проверке:', nav_saved:'Избранное', nav_cab:'Кабинет', nav_profile:'Профиль',
   search_ph:'Что хотите поесть?', radius:'Радиус, м', budget:'Бюджет, ₸', sort:'Сортировка', maxprice:'Макс. цена, ₸', reset:'Сбросить фильтры',
   s_best:'самое выгодное', s_ml:'умный подбор (ML)', by_ml:'ML-подбор для вас', s_price:'дешевле', s_distance:'ближе', s_discount:'больше скидка',
   c_all:'Все', c_cheap:'До 1000 ₸', c_box:'Боксы', c_hh:'Счастливые часы', canteen:'Столовая', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Пекарня', grocery:'Магазин', coffee:'Кофе',
@@ -787,10 +749,10 @@ ru:{ nav_map:'Карта', nav_feed:'Рядом', nav_settings:'Профиль',
   a1:'Первая проверка цены', a2:'3 в избранном', a3:'Первая акция', a4:'Меню по фото', a5:'10 проверок', a6:'Легенда',
   lvl0:'Новичок', lvl1:'Знаток скидок', lvl2:'Эксперт', lvl3:'Легенда', lvl_next:(n,x)=>`ещё ${n} до «${x}»`, lvl_max:'максимальный уровень',
   guest:'Гость', status_def:'Ищу выгодные акции', role_user:'Пользователь', role_business:'Бизнес', role_mod:'Модератор', role_admin:'Админ', role_legend:'Legend',
-  s_lang:'Язык', s_size:'Размер текста', s_theme:'Тема', th_auto:'Авто', th_light:'Светлая', th_dark:'Тёмная', s_gray:'Без цветов', s_still:'Отключить анимации', s_reset:'Сбросить настройки',
+  s_lang:'Язык', s_theme:'Тема', th_auto:'Авто', th_light:'Светлая', th_dark:'Тёмная',
   net_err:'Нет связи с сервером. Проверьте подключение', voted:'Цена подтверждена, +1', already:'Эта цена уже подтверждена с вашего устройства', fail:'Не получилось. Попробуйте позже',
   geo_none:'Браузер не умеет определять место', geo_found:'Нашли вас', geo_fail:'Не удалось определить местоположение. Разрешите доступ в браузере или нажмите на карту, чтобы указать место', map_fail:'Карта не загрузилась. Проверьте интернет' },
-kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Профиль', p_rev:'Пікірлер', p_contacts:'Байланыс', open_now:'Ашық', closed_now:'Жабық', hours:'Жұмыс уақыты', phone:'Телефон', rev_write:'Пікір қалдыру', rev_ph:'Не ұнады, не ұнамады?', rev_send:'Жіберу', rev_empty:'Пікір әлі жоқ. Бірінші болыңыз!', call:'Қоңырау шалу', empty_area:'Жақын жерде әзірге мекемелер жоқ. Қала бойынша қосып жатырмыз', by_value:'тиімділігі бойынша', rev_ok:'Пікіріңізге рахмет!', rev_bad:'Пікірде рұқсат етілмеген сөздер бар. Мәтінді өзгертіп, қайта жіберіңіз', rev_often:'Тым жиі. Бір минуттан кейін қайталаңыз', rev_upd:'Пікір жаңартылды', rev_once:'Бір мекемеге бір пікір: қайта жіберсеңіз, алдыңғысы ауыстырылады', rev_need:'Баға қойып, бірер сөз жазыңыз', verified:'Расталған', prog_hint:'Жетістіктерді ашу үшін басыңыз', s_general:'Негізгі', biz_pending:'Мекеме өтініші тексеруде:', nav_saved:'Таңдаулы', nav_cab:'Кабинет', nav_profile:'Аккаунт',
+kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Баптаулар', p_rev:'Пікірлер', p_contacts:'Байланыс', open_now:'Ашық', closed_now:'Жабық', hours:'Жұмыс уақыты', phone:'Телефон', rev_write:'Пікір қалдыру', rev_ph:'Не ұнады, не ұнамады?', rev_send:'Жіберу', rev_empty:'Пікір әлі жоқ. Бірінші болыңыз!', call:'Қоңырау шалу', empty_area:'Жақын жерде әзірге мекемелер жоқ. Қала бойынша қосып жатырмыз', by_value:'тиімділігі бойынша', rev_ok:'Пікіріңізге рахмет!', rev_bad:'Пікірде рұқсат етілмеген сөздер бар. Мәтінді өзгертіп, қайта жіберіңіз', rev_often:'Тым жиі. Бір минуттан кейін қайталаңыз', rev_upd:'Пікір жаңартылды', rev_once:'Бір мекемеге бір пікір: қайта жіберсеңіз, алдыңғысы ауыстырылады', rev_need:'Баға қойып, бірер сөз жазыңыз', verified:'Расталған', prog_hint:'Жетістіктерді ашу үшін басыңыз', s_general:'Негізгі', biz_pending:'Мекеме өтініші тексеруде:', nav_saved:'Таңдаулы', nav_cab:'Кабинет', nav_profile:'Профиль',
   search_ph:'Не жегіңіз келеді?', radius:'Радиус, м', budget:'Бюджет, ₸', sort:'Сұрыптау', maxprice:'Макс. баға, ₸', reset:'Сүзгілерді тазалау',
   s_best:'ең тиімді', s_ml:'ақылды іріктеу (ML)', by_ml:'сізге ML-іріктеу', s_price:'арзан', s_distance:'жақын', s_discount:'үлкен жеңілдік',
   c_all:'Барлығы', c_cheap:'1000 ₸ дейін', c_box:'Бокстар', c_hh:'Бақытты сағаттар', canteen:'Асхана', fastfood:'Фастфуд', cafe:'Кафе', bakery:'Нан-тоқаш', grocery:'Дүкен', coffee:'Кофе',
@@ -806,10 +768,10 @@ kk:{ nav_map:'Карта', nav_feed:'Жақын', nav_settings:'Профиль',
   a1:'Бағаны алғаш растау', a2:'3 таңдаулыда', a3:'Алғашқы акция', a4:'Фотодан мәзір', a5:'10 тексеру', a6:'Аңыз',
   lvl0:'Жаңадан', lvl1:'Жеңілдік білгірі', lvl2:'Сарапшы', lvl3:'Аңыз', lvl_next:(n,x)=>`«${x}» деңгейіне ${n} қалды`, lvl_max:'ең жоғары деңгей',
   guest:'Қонақ', status_def:'Тиімді акция іздеймін', role_user:'Пайдаланушы', role_business:'Бизнес', role_mod:'Модератор', role_admin:'Әкімші', role_legend:'Legend',
-  s_lang:'Тіл', s_size:'Мәтін өлшемі', s_theme:'Тақырып', th_auto:'Авто', th_light:'Ашық', th_dark:'Қараңғы', s_gray:'Түссіз', s_still:'Анимацияны өшіру', s_reset:'Баптауларды тастау',
+  s_lang:'Тіл', s_theme:'Тақырып', th_auto:'Авто', th_light:'Ашық', th_dark:'Қараңғы',
   net_err:'Серверге қосылу жоқ. Интернетті тексеріңіз', voted:'Баға расталды, +1', already:'Бұл бағаны сіз бұрын растадыңыз', fail:'Болмады. Кейінірек көріңіз',
   geo_none:'Браузер орынды анықтай алмайды', geo_found:'Тапты', geo_fail:'Орналасуды анықтау мүмкін болмады. Браузерде рұқсат беріңіз немесе картаға басып, орынды көрсетіңіз', map_fail:'Карта жүктелмеді. Интернетті тексеріңіз' },
-en:{ nav_map:'Map', nav_feed:'Nearby', nav_settings:'Profile', p_rev:'Reviews', p_contacts:'Contacts', open_now:'Open', closed_now:'Closed', hours:'Opening hours', phone:'Phone', rev_write:'Write a review', rev_ph:'What did you like, what not?', rev_send:'Send', rev_empty:'No reviews yet. Be the first!', call:'Call', empty_area:'No places nearby yet. We are adding them across the city', by_value:'by value', rev_ok:'Thanks for your review!', rev_bad:'The review contains inappropriate words. Edit the text and send again', rev_often:'Too often. Try again in a minute', rev_upd:'Review updated', rev_once:'One review per place: sending again replaces the previous one', rev_need:'Pick a rating and write a few words', verified:'Verified', prog_hint:'Tap to open achievements', s_general:'General', biz_pending:'Venue request is under review:', nav_saved:'Saved', nav_cab:'Studio', nav_profile:'Account',
+en:{ nav_map:'Map', nav_feed:'Nearby', nav_settings:'Settings', p_rev:'Reviews', p_contacts:'Contacts', open_now:'Open', closed_now:'Closed', hours:'Opening hours', phone:'Phone', rev_write:'Write a review', rev_ph:'What did you like, what not?', rev_send:'Send', rev_empty:'No reviews yet. Be the first!', call:'Call', empty_area:'No places nearby yet. We are adding them across the city', by_value:'by value', rev_ok:'Thanks for your review!', rev_bad:'The review contains inappropriate words. Edit the text and send again', rev_often:'Too often. Try again in a minute', rev_upd:'Review updated', rev_once:'One review per place: sending again replaces the previous one', rev_need:'Pick a rating and write a few words', verified:'Verified', prog_hint:'Tap to open achievements', s_general:'General', biz_pending:'Venue request is under review:', nav_saved:'Saved', nav_cab:'Studio', nav_profile:'Profile',
   search_ph:'What would you like to eat?', radius:'Radius, m', budget:'Budget, ₸', sort:'Sort by', maxprice:'Max price, ₸', reset:'Reset filters',
   s_best:'best value', s_ml:'smart pick (ML)', by_ml:'ML picks for you', s_price:'cheapest', s_distance:'closest', s_discount:'biggest discount',
   c_all:'All', c_cheap:'Under 1000 ₸', c_box:'Boxes', c_hh:'Happy hours', canteen:'Canteen', fastfood:'Fast food', cafe:'Cafe', bakery:'Bakery', grocery:'Grocery', coffee:'Coffee',
@@ -825,13 +787,13 @@ en:{ nav_map:'Map', nav_feed:'Nearby', nav_settings:'Profile', p_rev:'Reviews', 
   a1:'First price check', a2:'3 saved', a3:'First deal', a4:'Menu from photo', a5:'10 checks', a6:'Legend',
   lvl0:'Newbie', lvl1:'Deal hunter', lvl2:'Expert', lvl3:'Legend', lvl_next:(n,x)=>`${n} to “${x}”`, lvl_max:'max level',
   guest:'Guest', status_def:'Looking for good deals', role_user:'User', role_business:'Business', role_mod:'Moderator', role_admin:'Admin', role_legend:'Legend',
-  s_lang:'Language', s_size:'Text size', s_theme:'Theme', th_auto:'Auto', th_light:'Light', th_dark:'Dark', s_gray:'No colors', s_still:'Disable animations', s_reset:'Reset settings',
+  s_lang:'Language', s_theme:'Theme', th_auto:'Auto', th_light:'Light', th_dark:'Dark',
   net_err:'No connection to the server. Check your internet', voted:'Price confirmed, +1', already:'You already confirmed this price', fail:'Failed. Try later',
   geo_none:'Your browser cannot locate you', geo_found:'Found you', geo_fail:'Could not find your location. Allow access in the browser or tap the map to pick a place', map_fail:'Map failed to load. Check your internet' },
 };
 /* v0.25 interface strings: new layout, account deletion, help and legal pages */
 const UI = {
-ru:{ f_cats:'Категории', f_more:'Ещё фильтры', filters:'Фильтры', search:'Поиск', assistant:'Помощник', support:'Поддержка', locate:'Где я', list_near:'Список рядом', back:'Назад',
+ru:{ f_kind:'Формат и цена', s_lv:'Режим для слабовидящих', s_lv_sub:'Крупный текст и высокий контраст', f_cats:'Категории', f_more:'Ещё фильтры', filters:'Фильтры', search:'Поиск', assistant:'Помощник', support:'Поддержка', locate:'Где я', back:'Назад',
   s_access:'Доступность', s_help:'Помощь и правила', m_support:'Написать в поддержку', m_about:'О приложении', m_privacy:'Политика конфиденциальности', m_terms:'Условия использования', map_credit:'Карта:',
   biz_req:'Подать заявку заведения', del_acc:'Удалить аккаунт', local_note:'Без входа имя, фото и избранное хранятся только на этом устройстве.',
   ai_hello:'Здравствуйте! Спросите про блюдо или бюджет: «хочу донер», «кофе до 900 ₸», «собери обед». Я подберу варианты рядом по настоящим ценам.', ai_ph:'Например: обед до 1200 ₸', send:'Отправить',
@@ -848,7 +810,7 @@ ru:{ f_cats:'Категории', f_more:'Ещё фильтры', filters:'Фи�
   o_title:'Добро пожаловать в Tiimdi', o_name:'Как к вам обращаться?', o_user:'Ищу выгодные места', o_biz:'Я представляю заведение', o_vname:'Название заведения', o_biz_note:'Заявка уйдёт на проверку модератору. Пока она не подтверждена, приложение работает как обычно.', o_go:'Продолжить', o_need_name:'Напишите название заведения', o_often:'Слишком много заявок, попробуйте позже', o_fail:'Не получилось отправить заявку', biz_sent:'Заявка отправлена. Модератор проверит заведение',
   w_discount:'Скидка', w_cheap:'Цена', w_close:'Близость', w_popular:'Подтвердили', why_title:'Почему в топе', why_ml:n=>`Подбор для вас, вероятность интереса ${n}%:`,
   confirm_price:'Цена верна', report:'Пожаловаться', reported:'Жалоба отправлена. Отзывы этого автора скрыты', hidden_n:n=>`Скрыто отзывов: ${n}`, show_hidden:'Показать' },
-kk:{ f_cats:'Санаттар', f_more:'Басқа сүзгілер', filters:'Сүзгілер', search:'Іздеу', assistant:'Көмекші', support:'Қолдау', locate:'Мен қайдамын', list_near:'Жақын тізім', back:'Артқа',
+kk:{ f_kind:'Түрі және баға', s_lv:'Нашар көретіндерге арналған режим', s_lv_sub:'Ірі мәтін және жоғары контраст', f_cats:'Санаттар', f_more:'Басқа сүзгілер', filters:'Сүзгілер', search:'Іздеу', assistant:'Көмекші', support:'Қолдау', locate:'Мен қайдамын', back:'Артқа',
   s_access:'Қолжетімділік', s_help:'Көмек және ережелер', m_support:'Қолдауға жазу', m_about:'Қосымша туралы', m_privacy:'Құпиялық саясаты', m_terms:'Пайдалану шарттары', map_credit:'Карта:',
   biz_req:'Мекеме өтінімін беру', del_acc:'Аккаунтты жою', local_note:'Кірмесеңіз, атыңыз, фото және таңдаулы тек осы құрылғыда сақталады.',
   ai_hello:'Сәлеметсіз бе! Тағам немесе бюджет туралы сұраңыз: «дөнер керек», «900 ₸ дейін кофе», «түскі ас жина». Жақын жерден нақты бағамен нұсқа табамын.', ai_ph:'Мысалы: 1200 ₸ дейін түскі ас', send:'Жіберу',
@@ -865,7 +827,7 @@ kk:{ f_cats:'Санаттар', f_more:'Басқа сүзгілер', filters:'�
   o_title:'Tiimdi-ге қош келдіңіз', o_name:'Сізге қалай жүгінейік?', o_user:'Тиімді орын іздеймін', o_biz:'Мен мекеме атынанмын', o_vname:'Мекеме атауы', o_biz_note:'Өтінім модераторға тексеруге жіберіледі. Расталғанша қосымша әдеттегідей жұмыс істейді.', o_go:'Жалғастыру', o_need_name:'Мекеме атауын жазыңыз', o_often:'Өтінім тым көп, кейінірек көріңіз', o_fail:'Өтінімді жіберу мүмкін болмады', biz_sent:'Өтінім жіберілді. Модератор мекемені тексереді',
   w_discount:'Жеңілдік', w_cheap:'Баға', w_close:'Жақындық', w_popular:'Растады', why_title:'Неге топта', why_ml:n=>`Сізге іріктеу, қызығу ықтималдығы ${n}%:`,
   confirm_price:'Баға дұрыс', report:'Шағымдану', reported:'Шағым жіберілді. Бұл автордың пікірлері жасырылды', hidden_n:n=>`Жасырылған пікір: ${n}`, show_hidden:'Көрсету' },
-en:{ f_cats:'Categories', f_more:'More filters', filters:'Filters', search:'Search', assistant:'Assistant', support:'Support', locate:'Find me', list_near:'Nearby list', back:'Back',
+en:{ f_kind:'Type and price', s_lv:'Low-vision mode', s_lv_sub:'Larger text and higher contrast', f_cats:'Categories', f_more:'More filters', filters:'Filters', search:'Search', assistant:'Assistant', support:'Support', locate:'Find me', back:'Back',
   s_access:'Accessibility', s_help:'Help and legal', m_support:'Contact support', m_about:'About the app', m_privacy:'Privacy Policy', m_terms:'Terms of Use', map_credit:'Map:',
   biz_req:'Register a venue', del_acc:'Delete account', local_note:'Without signing in, your name, photo and saved deals stay on this device only.',
   ai_hello:'Hello! Ask about a dish or a budget: “doner nearby”, “coffee under 900 ₸”, “build me a lunch”. I will find options nearby with real prices.', ai_ph:'For example: lunch under 1200 ₸', send:'Send',
@@ -884,7 +846,10 @@ en:{ f_cats:'Categories', f_more:'More filters', filters:'Filters', search:'Sear
   confirm_price:'Price is right', report:'Report', reported:'Report sent. Reviews by this author are hidden', hidden_n:n=>`Hidden reviews: ${n}`, show_hidden:'Show' },
 };
 for (const l in UI) Object.assign(I18N[l], UI[l]);
-const S = Object.assign({ lang:(navigator.language || 'ru').slice(0,2) === 'kk' ? 'kk' : (navigator.language || '').slice(0,2) === 'en' ? 'en' : 'ru', size:1, theme:'auto', gray:false, still:false }, jget('tiimdi_settings', {}));
+const S = Object.assign({ lang:(navigator.language || 'ru').slice(0,2) === 'kk' ? 'kk' : (navigator.language || '').slice(0,2) === 'en' ? 'en' : 'ru', theme:'auto', lv:false }, jget('tiimdi_settings', {}));
+if (S.size > 1) S.lv = true;                 // settings from older versions: a larger text size becomes low-vision mode
+['size', 'gray', 'still'].forEach(k => delete S[k]);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)');   // motion follows the system setting
 const t = (k, ...a) => { const v = (I18N[S.lang] && I18N[S.lang][k] !== undefined) ? I18N[S.lang][k] : I18N.ru[k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
 function plural(n, a, b, c) { n = Math.abs(n) % 100; const m = n % 10; return (n > 10 && n < 20) ? c : m === 1 ? a : (m > 1 && m < 5) ? b : c; }
 
@@ -934,9 +899,8 @@ setInterval(() => { if (S.theme === 'auto') applyTheme(); }, 60000);   // авт
 /* ================= настройки доступности и язык ================= */
 function applySettings() {
   const root = document.documentElement;
-  root.lang = S.lang; root.style.setProperty('--zoom', S.size);
-  root.style.filter = S.gray ? 'grayscale(1) contrast(1.1)' : '';
-  root.classList.toggle('still', S.still); applyTheme();
+  root.lang = S.lang; root.style.setProperty('--zoom', S.lv ? 1.18 : 1);
+  root.classList.toggle('lv', !!S.lv); applyTheme();
   document.querySelectorAll('[data-i]').forEach(e => { e.textContent = t(e.dataset.i); });
   document.querySelectorAll('[data-ip]').forEach(e => { e.placeholder = t(e.dataset.ip); });
   document.querySelectorAll('[data-ia]').forEach(e => { e.setAttribute('aria-label', t(e.dataset.ia)); });
@@ -948,9 +912,8 @@ function applySettings() {
   $('q').lang = S.lang;
   $('sort').innerHTML = ['best','ml','price','distance','discount'].map(k => `<option value="${k}">${t('s_' + k)}</option>`).join('');
   document.querySelectorAll('#segLang [data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang));
-  document.querySelectorAll('#segSize [data-size]').forEach(b => b.classList.toggle('on', +b.dataset.size === +S.size));
   document.querySelectorAll('#segTheme [data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === S.theme));
-  $('swGray').setAttribute('aria-checked', S.gray); $('swStill').setAttribute('aria-checked', S.still);
+  $('swLv').setAttribute('aria-checked', !!S.lv);
   renderChips(); renderProfile(); renderCab(); if (typeof render === 'function' && items) render(); updateStat();
 }
 const saveSettings = () => { jset('tiimdi_settings', S); applySettings(); };
@@ -959,11 +922,8 @@ function termsHTML() {             // "By continuing you accept the Terms and th
     .replace('{privacy}', `<a href="/privacy" target="_blank" rel="noopener">${esc(t('privacy_gen'))}</a>`);
 }
 $('segLang').onclick = e => { const b = e.target.closest('[data-lang]'); if (b) { S.lang = b.dataset.lang; saveSettings(); load(); } };
-$('segSize').onclick = e => { const b = e.target.closest('[data-size]'); if (b) { S.size = +b.dataset.size; saveSettings(); setTimeout(() => map.resize(), 50); } };
 $('segTheme').onclick = e => { const b = e.target.closest('[data-theme]'); if (b) { S.theme = b.dataset.theme; saveSettings(); } };
-$('swGray').onclick = () => { S.gray = !S.gray; saveSettings(); };
-$('swStill').onclick = () => { S.still = !S.still; saveSettings(); };
-$('setReset').onclick = () => { Object.assign(S, { size:1, theme:'auto', gray:false, still:false }); saveSettings(); };
+$('swLv').onclick = () => { S.lv = !S.lv; saveSettings(); setTimeout(() => map.resize(), 50); };
 
 /* ================= карта: сначала плоская, 3D при приближении ================= */
 const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/liberty';     // с объёмными домами
@@ -998,7 +958,7 @@ mapStyleDark = isDark();
 map.on('error', () => { if (mapErrShown || mapReady) return; mapErrShown = true; toast(t('map_fail')); });
 map.on('zoomend', () => {                                  // вдали плоско, вблизи объёмные дома
   const z = map.getZoom(), need = z >= 16;
-  if (need !== want3d) { want3d = need; map.easeTo({ pitch:need ? 50 : 0, bearing:need ? -12 : 0, duration:S.still ? 0 : 700 }); }
+  if (need !== want3d) { want3d = need; map.easeTo({ pitch:need ? 50 : 0, bearing:need ? -12 : 0, duration:REDUCED.matches ? 0 : 700 }); }
 });
 const meEl = document.createElement('div'); meEl.className = 'me';
 const meMarker = new maplibregl.Marker({ element:meEl, anchor:'center' }).setLngLat([state.me[1], state.me[0]]).addTo(map);
@@ -1091,15 +1051,15 @@ function visible() {
 }
 
 /* ================= чипсы ================= */
-const CHIPS = ['all','cheap','surprise_box','happy_hour'];
+const KINDS = ['cheap','surprise_box','happy_hour'];
 const CATS = ['canteen','fastfood','cafe','coffee','bakery','grocery'];
 function chipLabel(id) { return id === 'all' ? t('c_all') : id === 'cheap' ? t('c_cheap') : id === 'surprise_box' ? t('c_box') : id === 'happy_hour' ? t('c_hh') : t(id); }
 function chipOn(id) { return id === 'all' ? (!state.cat && !state.maxPrice && !state.dealType) : id === 'cheap' ? state.maxPrice === 1000 : (id === 'surprise_box' || id === 'happy_hour') ? state.dealType === id : state.cat === id; }
 function renderChips() {
   $('tune').classList.toggle('active', !!(state.cat || state.maxPrice || state.dealType));
   const html = ids => ids.map(id => `<button class="chip ${chipOn(id) ? 'on' : ''}" type="button" data-chip="${id}" aria-pressed="${chipOn(id)}">${esc(chipLabel(id))}</button>`).join('');
-  $('chips').innerHTML = html(state.cat ? [...CHIPS, state.cat] : CHIPS);    // a category picked in the panel stays visible on the map
   $('catChips').innerHTML = html(CATS);
+  $('kindChips').innerHTML = html(KINDS);
 }
 const onChip = e => {
   const b = e.target.closest('[data-chip]'); if (!b) return; const id = b.dataset.chip;
@@ -1109,7 +1069,7 @@ const onChip = e => {
   else state.cat = state.cat === id ? '' : id;
   $('maxPrice').value = state.maxPrice; renderChips(); load();
 };
-$('chips').addEventListener('click', onChip);
+$('kindChips').addEventListener('click', onChip);
 $('catChips').addEventListener('click', onChip);
 
 /* ================= карточки ================= */
@@ -1169,8 +1129,8 @@ function trackEv(event_type, deal_id, venue_id, position, score) {
 }
 function render() {
   const list = visible();
-  $('hint').hidden = !searchHint.length;
-  if (searchHint.length) $('hint').innerHTML = `${esc(t('looking'))}: <b>${esc(searchHint.join(', '))}</b>`;
+  const hint = searchHint.length ? `${esc(t('looking'))}: <b>${esc(searchHint.join(', '))}</b>` : (items && !list.length ? esc(t('empty_area')) : '');
+  $('hint').hidden = !hint; $('hint').innerHTML = hint;
   markerList.forEach(m => m.remove()); markerList = []; markers = {}; const seenV = {};
   list.forEach((d, i) => {
     const el = document.createElement('div'); el.style.zIndex = String(1000 - i);
@@ -1191,7 +1151,6 @@ function render() {
     });
   }
   fixLabels();
-  renderSheet(list);
   $('feed').innerHTML = list.length ? list.map((d, i) => cardHTML(d, { crown:i === 0 && !d.noDeal })).join('') : `<div class="empty">${esc(t('nothing'))}</div>`;
   renderSaved();
   const vk = list.slice(0, 5).map(d => d.id).join(',');
@@ -1218,22 +1177,10 @@ function renderSaved() {
   $('clearEnded').hidden = !n; $('clearEnded').textContent = t('remove_ended') + ' (' + n + ')';
   $('sAdded').textContent = arr.length;
 }
-function updateStat() { const n = items.length; $('stat').textContent = n ? t('n_deals', n) : t('no_deals'); $('sTitle').textContent = $('stat').textContent; }
-function rowHTML(d) {
-  const ti = tileIcon(d), op = isOpenNow(d.venue_hours);
-  const sub = [d.title ? esc(d.venue_name) : '', d.distance_m != null ? `${d.distance_m} м` : '', d.rating != null ? `★ ${d.rating}` : '',
-    op === null ? '' : `<i class="${op ? 'open' : ''}">${esc(t(op ? 'open_now' : 'closed_now'))}</i>`].filter(Boolean).join(' · ');
-  const menuNote = d._dishHits && d._dishHits.length ? `<span class="menuhit">${esc(d._dishHits[0].name)} · ${d._dishHits[0].price} ₸</span>` : '';
-  const kind = d.deal_type === 'surprise_box' ? t('dt_box') + ' · ' : d.deal_type === 'happy_hour' ? t('dt_hh') + ' · ' : '';
-  return `<article class="srow" data-id="${d.id}" data-venue="${d.venue_id}">
-    <div class="th tile-ic" style="${ti.style}">${ti.svg}${d.venue_photo ? `<img loading="lazy" alt="" src="${esc(d.venue_photo)}" onerror="this.remove()">` : ''}</div>
-    <div class="mid"><b>${esc(d.title || d.venue_name)}</b><span>${esc(kind)}${sub}</span>${menuNote}</div>
-    <div class="rt"><b>${d.price} ₸</b>${d.discount_pct ? `<i>−${d.discount_pct}%</i>` : d.old_price ? `<s>${d.old_price} ₸</s>` : ''}</div>
-  </article>`;
-}
-function renderSheet(list) {
-  $('sheetList').innerHTML = list.length ? list.map(rowHTML).join('') : `<div class="empty">${esc(t('empty_area'))}</div>`;
-  $('sSub').textContent = list.length ? t(state.ranker === 'ml' ? 'by_ml' : 'by_value') : '';
+function updateStat() {
+  const n = items ? items.length : 0;
+  $('stat').textContent = n ? t('n_deals', n) : t('no_deals');
+  $('feedSub').textContent = items ? (n ? t('n_deals', n) + ' · ' + t(state.ranker === 'ml' ? 'by_ml' : 'by_value') : t('no_deals')) : t('feed_sub');
 }
 
 /* завершённые акции в избранном: серые, с плашкой, через 3 дня исчезают сами */
@@ -1363,36 +1310,13 @@ async function load() {
   } catch (err) { toast(t('net_err')); }
 }
 
-/* ================= нижняя панель: тянется вверх, как в картографических приложениях ================= */
-let sheetState = 'peek';
-const sheetEl = $('sheet'), PEEK_H = 176;
-const tyFor = st => st === 'peek' ? sheetEl.offsetHeight - PEEK_H : st === 'half' ? sheetEl.offsetHeight * 0.46 : 0;
-function setSheet(st) {
-  sheetState = st; sheetEl.dataset.s = st; sheetEl.style.transform = ''; sheetEl.classList.remove('drag');
-  document.querySelector('.fabs').classList.toggle('hide', st !== 'peek');
-  if (st === 'peek') $('sbody').scrollTop = 0;
-}
-(function () {
-  const h = $('shandle'); let d = null;
-  h.addEventListener('pointerdown', e => { d = { y0:e.clientY, base:tyFor(sheetState), t0:Date.now(), moved:false }; sheetEl.classList.add('drag'); try { h.setPointerCapture(e.pointerId); } catch (x) {} });
-  h.addEventListener('pointermove', e => {
-    if (!d) return; const dy = e.clientY - d.y0; if (Math.abs(dy) > 5) d.moved = true;
-    const z = +S.size || 1, ty = Math.min(Math.max(d.base + dy / z, 0), tyFor('peek')); sheetEl.style.transform = `translateY(${ty}px)`;
-  });
-  const end = e => {
-    if (!d) return; const dy = e.clientY - d.y0, v = dy / Math.max(Date.now() - d.t0, 1), z = +S.size || 1; sheetEl.classList.remove('drag');
-    if (!d.moved) { setSheet(sheetState === 'peek' ? 'half' : 'peek'); d = null; return; }
-    const order = ['peek', 'half', 'full'], cur = order.indexOf(sheetState); let next;
-    if (v > 0.5) next = Math.max(cur - 1, 0); else if (v < -0.5) next = Math.min(cur + 1, 2);
-    else { const ty = d.base + dy / z; next = order.map(st => [st, Math.abs(tyFor(st) - ty)]).sort((a, b) => a[1] - b[1])[0][0]; setSheet(next); d = null; return; }
-    setSheet(order[next]); d = null;
-  };
-  h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
-  h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSheet(sheetState === 'peek' ? 'half' : 'peek'); } });
-})();
 
 /* ================= события ================= */
-map.on('click', e => { if (e.originalEvent.target.closest('.maplibregl-marker')) return; if (sheetState !== 'peek') setSheet('peek'); state.me = [e.lngLat.lat, e.lngLat.lng]; load(); });
+map.on('click', e => {
+  if (e.originalEvent.target.closest('.maplibregl-marker')) return;
+  if ($('panel').classList.contains('on')) return $('tune').click();      // a tap outside closes the filters first
+  state.me = [e.lngLat.lat, e.lngLat.lng]; load();
+});
 $('tune').onclick = () => { const on = $('panel').classList.toggle('on'); $('tune').classList.toggle('on', on); $('tune').setAttribute('aria-expanded', on); };
 $('advice').onclick = () => $('advice').classList.toggle('open');
 $('reset').onclick = () => { state.cat = ''; state.maxPrice = ''; state.dealType = ''; $('maxPrice').value = ''; $('radius').value = 800; $('budget').value = 1200; $('sort').value = 'best'; renderChips(); load(); };
@@ -1423,7 +1347,7 @@ document.addEventListener('click', async e => {
     if ($('place').classList.contains('on')) { const dd = items.find(x => x.id == id) || saved[id]; if (dd) openPlace(dd, placeTab); } return;
   }
   const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); const did = del.dataset.del; delete saved[did]; if (authUser && /^\d+$/.test(String(did))) apiFetch(`/favorites/${did}`, { method:'DELETE' }).catch(() => {}); persist(); renderSaved(); render(); return; }
-  const c = e.target.closest('.card, .srow');
+  const c = e.target.closest('.card');
   if (c && !c.closest('#place')) { const d = items.find(x => x.id == c.dataset.id) || saved[c.dataset.id]; if (d) openPlace(d); }
 });
 
@@ -1967,7 +1891,6 @@ $('oform').addEventListener('submit', async e => {
 });
 
 /* ================= старт ================= */
-setSheet('peek');
 applySettings();
 if (!prof.onboarded) setTimeout(() => { try { $('odlg').showModal(); } catch (e) {} }, 400);
 syncAuth();
