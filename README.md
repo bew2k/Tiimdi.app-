@@ -11,7 +11,7 @@ Portfolio project, showcase version.
 **Highlights**
 - PostGIS radius search (`ST_DWithin` on a GiST index), ranking formula `0.35·discount + 0.25·cheapness + 0.25·proximity + 0.15·upvotes`
 - Learning-to-Rank (v0.24): logistic regression trained with IRLS on impressions and clicks, position-bias correction, personalization by favorite category, champion/challenger against the formula, explanations on the deal card (see [ML ranking](#ml-ranking-learning-to-rank))
-- v0.26: simpler interface: neutral palette with one accent colour and system fonts, unlabeled map pins with a small card on tap, a calm grey map that stays flat and turns 3D only when zoomed in close on capable phones, icon-only tab bar, rebuilt Settings (language and theme pickers, low-vision glasses button), support through Telegram and WhatsApp instead of an in-app form
+- v0.26: simpler interface: neutral palette with one accent colour and system fonts, unlabeled orange map pins (the blue dot is you) with a small card on tap, a map without shop and transport icons that stays flat and turns 3D only when zoomed in close on capable phones, icon-only tab bar, rebuilt Settings (language and theme pickers, low-vision glasses button), support through Telegram and WhatsApp instead of an in-app form
 - v0.25: store readiness: in-app account deletion, privacy policy and terms, report and block for reviews, security headers, installable PWA, Android app links (see [Mobile stores](#mobile-stores-v025))
 - JWT auth (bcrypt) and role-based access control: `user`, `business`, `mod`, `admin`; business / moderator / admin dashboards with a moderation workflow
 - Secure-by-default setup: demo accounts off, per-install JWT secret, token revocation, demo staff accounts blocked on the public tunnel (see [Accounts and security](#accounts-and-security-v023))
@@ -212,7 +212,7 @@ Scale run: `docker compose exec api python scripts/benchmark.py --scale` (1k to 
 - Assistant (the sparkle button on the map) with deal, dish and combo suggestions.
 - Settings: language (Russian, Kazakh, English) and light/dark/auto theme open short pickers; the glasses button at the top turns on the low-vision mode (larger text and higher contrast); animations follow the system "reduce motion" setting.
 - Support: "Write in Telegram" and "Write in WhatsApp" rows appear in Settings when `SUPPORT_TELEGRAM` / `SUPPORT_WHATSAPP` are set (`GET /app-config`); there is no in-app support form.
-- Map: a calm grey style without shop and transport icons; it stays flat, and 3D buildings appear only from zoom 17.5 on phones with enough memory and cores. Old phones keep the flat map. Bounded to Almaty and its surroundings.
+- Map: the coloured OpenFreeMap style without shop and transport icons; it stays flat, and 3D buildings appear only from zoom 17.5 on phones with enough memory and cores. Old phones keep the flat map. Bounded to Almaty and its surroundings.
 - Product decisions and roles: `docs/PRODUCT.md`.
 
 ## Structure

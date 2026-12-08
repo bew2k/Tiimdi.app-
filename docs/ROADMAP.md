@@ -15,7 +15,7 @@ The plan is split into stages in order: each stage builds on the previous one.
 |---|---|---|
 | ✅ Done (v0.24): GitHub Actions: image build, 79 tests and a smoke test of the full stack on every push | "Are the tests in CI?" is a common committee question; free for this repository | — |
 | ✅ Done (v0.25): new design, account deletion, privacy policy and terms, report and block for reviews, security headers, PWA; 85 tests | Needed for Google Play and the App Store (see `STORES.md`) | — |
-| ✅ Done (v0.26): simpler interface, calm flat map with 3D only up close, support through Telegram and WhatsApp; 87 tests | Users found the old screens busy; old phones struggled with 3D | — |
+| ✅ Done (v0.26): simpler interface, flat map without shop icons and with 3D only up close, support through Telegram and WhatsApp; 87 tests | Users found the old screens busy; old phones struggled with 3D | — |
 
 ---
 

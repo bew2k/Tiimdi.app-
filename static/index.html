@@ -22,7 +22,7 @@
   :root {
     --ink:#15171c; --mut:#5d636e; --faint:#9298a2; --line:#ebedf0; --bg:#f5f6f8; --card:#ffffff; --surface:#ffffff; --soft:#f1f3f5; --soft2:#e5e8ec;
     --violet:#2563eb; --violet2:#4b7ff0; --on-pri:#ffffff; --lav:#eaf0fe;
-    --deal:#e5484d; --deal-soft:#fdecec; --deal-ink:#c4343a;
+    --deal:#e5484d; --deal-soft:#fdecec; --deal-ink:#c4343a; --pin:#ea580c;
     --acc:var(--deal); --acc-soft:var(--deal-soft); --orange:var(--deal-ink); --orange2:var(--deal); --pink:var(--deal-ink);
     --red:#d92d20; --mint:#16a34a; --ok:#15803d; --brand:var(--violet);
     --sh:0 4px 16px rgba(16,24,40,.08); --sh2:0 1px 4px rgba(16,24,40,.08);
@@ -121,9 +121,9 @@
 
   /* pins: plain dots, details appear in a card after a tap */
   .pin { width:18px; height:18px; cursor:pointer; display:grid; place-items:center; }
-  .pin .dot { width:18px; height:18px; border-radius:50%; background:var(--deal); border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.35); transition:width .15s, height .15s; }
-  .pin.quiet .dot { width:13px; height:13px; background:#8a919c; border-width:2.5px; }
-  .pin.sel .dot { width:26px; height:26px; border-width:4px; }
+  .pin .dot { width:18px; height:18px; border-radius:50%; background:#fff; border:5px solid var(--pin); box-sizing:border-box; box-shadow:0 1px 4px rgba(0,0,0,.35); transition:width .15s, height .15s, border-width .15s; }
+  .pin.quiet .dot { width:13px; height:13px; border:3.5px solid #8a919c; }
+  .pin.sel .dot { width:26px; height:26px; border-width:8px; }
   .pcard { position:absolute; z-index:600; left:12px; right:12px; bottom:12px; display:flex; align-items:center; gap:12px; text-align:left; background:var(--surface); color:var(--ink); border:0; border-radius:20px; padding:12px; box-shadow:var(--sh); cursor:pointer; font:inherit; }
   .pcard .th { flex:none; width:52px; height:52px; border-radius:14px; display:grid; place-items:center; }
   .pcard .mid { flex:1; min-width:0; display:grid; gap:2px; }
@@ -358,13 +358,13 @@
 
   /* dark theme: neutral graphite */
   html.dark { color-scheme:dark; --ink:#f1f3f5; --mut:#a3a9b4; --faint:#747b87; --line:#2a2e35; --bg:#0e1013; --card:#1a1d22; --surface:#1a1d22; --soft:#24282e; --soft2:#2e333a;
-    --violet:#5b8cff; --violet2:#7aa2ff; --on-pri:#ffffff; --lav:#1d2a47; --deal:#ff6369; --deal-soft:#3a1f22; --deal-ink:#ff8a8f; --red:#ff8a80; --ok:#5ad08a; --swoff:#3a3f48;
+    --violet:#5b8cff; --violet2:#7aa2ff; --on-pri:#ffffff; --lav:#1d2a47; --deal:#ff6369; --deal-soft:#3a1f22; --deal-ink:#ff8a8f; --pin:#fb923c; --red:#ff8a80; --ok:#5ad08a; --swoff:#3a3f48;
     --sh:0 4px 16px rgba(0,0,0,.45); --sh2:0 1px 4px rgba(0,0,0,.4); }
   html.dark body { background:#08090b; }
   html.dark .tile-ic { background:var(--soft); color:var(--mut); }
   html.dark .tag.star { background:#3a3220; color:#f2c94c; }
   html.dark .card .heart, html.dark #place .back { background:rgba(26,29,34,.92); color:var(--ink); }
-  html.dark .pin .dot { border-color:#1a1d22; }
+  html.dark .pin .dot { background:#1a1d22; }
   html.lv { --mut:#3a3f48; --faint:#5d636e; --line:#d5d9df; --soft:#eceef1; }
   html.dark.lv { --mut:#d0d4da; --faint:#a3a9b4; --line:#3a3f48; }
   html.dark .maplibregl-canvas { filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.92); }
@@ -912,7 +912,7 @@ function renderSupport() {
 fetch('/app-config').then(r => r.json()).then(c => { SUPPORT = Object.assign(SUPPORT, c.support || {}); renderSupport(); }).catch(() => {});
 
 /* ================= карта: сначала плоская, 3D при приближении ================= */
-const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron';    // calm grey map without shop and transport icons
+const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/liberty';     // coloured map; shop and transport icons are hidden in simplifyMap
 const STYLE_DARK = 'https://tiles.openfreemap.org/styles/positron';     // нейтральный серый: ночью получается тёмная карта без цветных дорог
 const map = new maplibregl.Map({
   container:'map', style:isDark() ? STYLE_DARK : STYLE_LIGHT, center:[state.me[1], state.me[0]], zoom:14.6, pitch:0, bearing:0,
@@ -939,8 +939,7 @@ var mapStyleDark = null;
 function syncMapStyle() {                                   // вызывается при смене темы
   if (typeof mapReady === 'undefined' || !mapReady) return;
   const dark = isDark(); if (dark === mapStyleDark) return; mapStyleDark = dark;
-  if (STYLE_LIGHT === STYLE_DARK) return;                  // one style for both themes: dark mode only inverts the canvas
-  map.setStyle(dark ? STYLE_DARK : STYLE_LIGHT); map.once('style.load', addRing);
+  map.setStyle(dark ? STYLE_DARK : STYLE_LIGHT, { diff:false }); map.once('style.load', addRing);   // diff:false: style.load fires, icons stay hidden
 }
 mapStyleDark = isDark();
 map.on('error', () => { if (mapErrShown || mapReady) return; mapErrShown = true; toast(t('map_fail')); });
@@ -957,15 +956,16 @@ function simplifyMap() {
         'fill-extrusion-base':['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity':0.8 } }, firstLabel && firstLabel.id);
     map.setLight({ anchor:'viewport', intensity:0.25 });               // softer shading on the walls
   }
-  want3d = false;
+  want3d = null; sync3d();
 }
-map.on('style.load', simplifyMap);
-map.on('zoomend', () => {
+function sync3d() {
   const need = CAN_3D && map.getZoom() >= 17.5;
   if (need === want3d) return; want3d = need;
   if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', need ? 'visible' : 'none');
-  map.easeTo({ pitch:need ? 45 : 0, duration:REDUCED.matches ? 0 : 600 });
-});
+  if ((map.getPitch() > 0) !== need) map.easeTo({ pitch:need ? 45 : 0, duration:REDUCED.matches ? 0 : 600 });
+}
+map.on('style.load', simplifyMap);
+map.on('zoomend', sync3d);
 const meEl = document.createElement('div'); meEl.className = 'me';
 const meMarker = new maplibregl.Marker({ element:meEl, anchor:'center' }).setLngLat([state.me[1], state.me[0]]).addTo(map);
 const flyTo = (lat, lon, zoom) => map.flyTo({ center:[lon, lat], zoom, essential:true });
