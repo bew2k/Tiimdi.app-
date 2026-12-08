@@ -131,7 +131,7 @@ export function FilterSheet({ open, onClose }: { open: boolean; onClose: () => v
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(30,43,39,0.45)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(15,17,21,0.45)' },
   wrap: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '88%' },
   grip: { alignSelf: 'center', width: 42, height: 5, borderRadius: 3, marginTop: 10, marginBottom: 6 },

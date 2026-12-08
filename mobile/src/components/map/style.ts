@@ -1,14 +1,20 @@
 /**
- * Map styles from OpenFreeMap (free, no key): "liberty" in the light theme, "positron" in the dark one.
- * The web app darkens positron with a CSS filter on the canvas (invert + hue-rotate 180° + brightness .9 + contrast .92).
- * Native maps have no CSS filters, so the same filter is applied to every colour of the style JSON instead.
+ * Map styles from OpenFreeMap (free, no key), prepared like the web app does it:
+ * - light theme: "liberty" (coloured), dark theme: "positron" darkened. The web app darkens positron with a
+ *   CSS filter on the canvas (invert + hue-rotate 180° + brightness .9 + contrast .92); native maps have no
+ *   CSS filters, so the same filter is applied to every colour of the style JSON instead;
+ * - a calm map: shop, transport and other POI icons are hidden;
+ * - flat at the start: 3D houses only when zoomed in close (ZOOM_3D) and only on capable phones (CAN_3D).
  */
 import type { StyleSpecification } from '@maplibre/maplibre-react-native';
+
+import { CAN_3D, ZOOM_3D } from '@/lib/device';
 
 export const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/liberty';
 export const STYLE_DARK = 'https://tiles.openfreemap.org/styles/positron';
 
 type RGBA = [number, number, number, number];
+type Layer = StyleSpecification['layers'][number];
 
 function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   h = ((h % 360) + 360) % 360;
@@ -64,21 +70,65 @@ function walk(v: unknown): unknown {
 }
 
 export function darkenStyle(style: StyleSpecification): StyleSpecification {
-  return { ...style, layers: style.layers.map((l) => ('paint' in l && l.paint ? { ...l, paint: walk(l.paint) } : l)) as StyleSpecification['layers'] };
+  return { ...style, layers: style.layers.map((l) => ('paint' in l && l.paint ? { ...l, paint: walk(l.paint) } : l)) as Layer[] };
 }
 
-let darkPromise: Promise<StyleSpecification | string> | null = null;
+const HIDDEN = /^(poi|airport|aerialway)/;
 
-/** The darkened positron style; falls back to the plain URL if it cannot be downloaded. */
-export function loadDarkStyle(): Promise<StyleSpecification | string> {
-  if (!darkPromise) {
-    darkPromise = fetch(STYLE_DARK)
+/** Hide POI icons; 3D houses only from ZOOM_3D on capable phones, none at all on weak ones. */
+export function calmStyle(style: StyleSpecification, allow3d: boolean): StyleSpecification {
+  let layers = style.layers
+    .filter((l) => !HIDDEN.test(l.id))
+    .filter((l) => allow3d || l.type !== 'fill-extrusion')
+    .map((l) => (l.type === 'fill-extrusion' ? ({ ...l, minzoom: Math.max(l.minzoom ?? 0, ZOOM_3D) } as Layer) : l));
+  // positron has no 3D layer: add a light grey one, like the web app (it gets darkened with the rest)
+  if (allow3d && !layers.some((l) => l.type === 'fill-extrusion') && style.sources.openmaptiles) {
+    const at = layers.findIndex((l) => l.type === 'symbol');
+    const houses = {
+      id: 'building-3d',
+      type: 'fill-extrusion',
+      source: 'openmaptiles',
+      'source-layer': 'building',
+      minzoom: ZOOM_3D,
+      paint: {
+        'fill-extrusion-color': '#e4e7ec',
+        'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
+        'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+        'fill-extrusion-opacity': 0.8,
+      },
+    } as Layer;
+    layers = at < 0 ? [...layers, houses] : [...layers.slice(0, at), houses, ...layers.slice(at)];
+  }
+  return { ...style, layers, ...(allow3d ? { light: { anchor: 'viewport', intensity: 0.25 } } : null) };
+}
+
+/** Shown while the real style downloads, so the other theme never flashes. */
+export function blankStyle(dark: boolean): StyleSpecification {
+  return {
+    version: 8,
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: {},
+    layers: [{ id: 'bg', type: 'background', paint: { 'background-color': dark ? '#0e1013' : '#f2f3f0' } }],
+  };
+}
+
+const cache: Partial<Record<'light' | 'dark', Promise<StyleSpecification | string>>> = {};
+
+/** The prepared style for a theme; falls back to the plain URL if it cannot be downloaded. */
+export function loadStyle(dark: boolean): Promise<StyleSpecification | string> {
+  const key = dark ? 'dark' : 'light';
+  const url = dark ? STYLE_DARK : STYLE_LIGHT;
+  if (!cache[key]) {
+    cache[key] = fetch(url)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((s: StyleSpecification) => darkenStyle(s))
+      .then((s: StyleSpecification) => {
+        const calm = calmStyle(s, CAN_3D);
+        return dark ? darkenStyle(calm) : calm;
+      })
       .catch(() => {
-        darkPromise = null;
-        return STYLE_DARK;
+        delete cache[key];
+        return url;
       });
   }
-  return darkPromise;
+  return cache[key];
 }

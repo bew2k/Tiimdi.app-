@@ -12,16 +12,16 @@ export function Avatar({ name, size = 52, ring }: { name: string; size?: number;
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: c.brand,
+        backgroundColor: c.pri,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: ring ? 4 : 0,
-        borderColor: c.accSoft,
+        borderColor: c.lav,
       }}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Txt w="xb" size={Math.round(size * 0.4)} color="#ffffff">
+      <Txt w="xb" size={Math.round(size * 0.4)} color={c.onPri}>
         {(name.trim().charAt(0) || '?').toUpperCase()}
       </Txt>
     </View>

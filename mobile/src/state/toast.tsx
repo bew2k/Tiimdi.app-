@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignSelf: 'center',
     maxWidth: '88%',
-    backgroundColor: '#1e2b27',
+    backgroundColor: '#15171c',
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: 18,

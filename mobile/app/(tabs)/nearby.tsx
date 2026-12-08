@@ -42,8 +42,8 @@ export default function NearbyScreen() {
                 style={[styles.advice, { backgroundColor: c.card }, shadow(dark)]}
                 accessibilityRole="button"
               >
-                <View style={[styles.bot, { backgroundColor: c.accSoft }]}>
-                  <Icon name="sparkle" size={16} color={dark ? '#f7c9a6' : '#8a3c17'} fill={dark ? '#f7c9a6' : '#8a3c17'} stroke={1} />
+                <View style={[styles.bot, { backgroundColor: c.lav }]}>
+                  <Icon name="sparkle" size={16} color={c.pri} fill={c.pri} stroke={1} />
                 </View>
                 <Txt w="sb" size={13} color={c.mut} numberOfLines={adviceOpen ? undefined : 3} style={{ flex: 1 }} lh={1.4}>
                   <Txt w="xb" size={13}>

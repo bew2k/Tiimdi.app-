@@ -19,31 +19,34 @@ import { useSettings } from '@/state/settings';
 
 import { Icon, type IconName } from './Icon';
 
-/** Nunito weights loaded in app/_layout.tsx */
+/** Weights of the system font (San Francisco on iOS, Roboto on Android), as in the web app. */
 export const FONTS = {
-  m: 'Nunito_500Medium',
-  sb: 'Nunito_600SemiBold',
-  b: 'Nunito_700Bold',
-  xb: 'Nunito_800ExtraBold',
-  k: 'Nunito_900Black',
+  m: '500',
+  sb: '600',
+  b: '700',
+  xb: '700',
+  k: '800',
 } as const;
 export type Weight = keyof typeof FONTS;
 
 export const shadow = (dark: boolean, strong = false): ViewStyle => ({
   boxShadow: dark
     ? strong
-      ? '0 6px 18px rgba(0,0,0,0.40)'
-      : '0 2px 8px rgba(0,0,0,0.35)'
+      ? '0 4px 16px rgba(0,0,0,0.45)'
+      : '0 1px 4px rgba(0,0,0,0.40)'
     : strong
-      ? '0 6px 18px rgba(60,45,25,0.10)'
-      : '0 2px 8px rgba(60,45,25,0.08)',
+      ? '0 4px 16px rgba(16,24,40,0.08)'
+      : '0 1px 4px rgba(16,24,40,0.08)',
 });
+
+/** Press feedback: a pressed button fades a little and never changes size, so its text does not jump. */
+export const PRESSED = 0.7;
 
 type TxtProps = TextProps & { w?: Weight; size?: number; color?: string; lh?: number };
 
 export function Txt({ w = 'sb', size = 14, color, lh, style, ...rest }: TxtProps) {
   const { c, fs } = useSettings();
-  const s: TextStyle = { fontFamily: FONTS[w], fontSize: fs(size), color: color ?? c.ink, ...(lh ? { lineHeight: fs(size) * lh } : null) };
+  const s: TextStyle = { fontWeight: FONTS[w], fontSize: fs(size), color: color ?? c.ink, ...(lh ? { lineHeight: fs(size) * lh } : null) };
   return <Text {...rest} style={[s, style]} />;
 }
 
@@ -83,7 +86,7 @@ export function Btn({
       style={({ pressed }) => [
         styles.btn,
         small && styles.btnSmall,
-        { backgroundColor: bg, opacity: disabled ? 0.55 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        { backgroundColor: bg, opacity: disabled ? 0.55 : pressed ? PRESSED : 1 },
         style,
       ]}
     >
@@ -106,7 +109,7 @@ export function Chip({ label, on, onPress, soft }: { label: string; on: boolean;
       onPress={onPress}
       style={({ pressed }) => [
         styles.chip,
-        { backgroundColor: on ? c.pri : soft ? c.soft : c.card, transform: [{ scale: pressed ? 0.97 : 1 }] },
+        { backgroundColor: on ? c.pri : soft ? c.soft : c.card, opacity: pressed ? PRESSED : 1 },
         !soft && !on ? shadow(dark) : null,
       ]}
     >
@@ -172,7 +175,7 @@ export function Card({ style, ...rest }: ViewProps) {
   return <View {...rest} style={[{ backgroundColor: c.card, borderRadius: 22 }, style]} />;
 }
 
-/** A row in a white list: settings items, profile actions. */
+/** A row in a white list: settings items, profile actions. `value` shows the current choice (language, theme). */
 export function ListRow({
   label,
   onPress,
@@ -180,6 +183,8 @@ export function ListRow({
   right,
   last,
   sub,
+  icon,
+  value,
 }: {
   label: string;
   onPress?: () => void;
@@ -187,21 +192,25 @@ export function ListRow({
   right?: ReactNode;
   last?: boolean;
   sub?: string;
+  icon?: IconName;
+  value?: string;
 }) {
   const { c } = useSettings();
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={value ? `${label}: ${value}` : undefined}
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [
         styles.row,
         !last && { borderBottomWidth: 1, borderBottomColor: c.line },
-        pressed && { opacity: 0.6 },
+        pressed && { opacity: PRESSED },
       ]}
     >
+      {icon ? <Icon name={icon} size={22} color={c.mut} stroke={1.9} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt w="xb" size={14} color={danger ? c.red : c.ink}>
+        <Txt w="b" size={15} color={danger ? c.red : c.ink}>
           {label}
         </Txt>
         {sub ? (
@@ -210,6 +219,11 @@ export function ListRow({
           </Txt>
         ) : null}
       </View>
+      {value ? (
+        <Txt w="sb" size={14} color={c.mut} numberOfLines={1}>
+          {value}
+        </Txt>
+      ) : null}
       {right ?? (onPress && !danger ? <Icon name="chev" size={20} color={c.faint} /> : null)}
     </Pressable>
   );
@@ -262,7 +276,7 @@ export function Header({ title, back, right }: { title: string; back?: boolean; 
   );
 }
 
-/** Screen container with the sand background and the safe-area top inset. */
+/** Screen container with the page background and the safe-area top inset. */
 export function Screen({ children, style, top = true }: { children: ReactNode; style?: ViewStyle; top?: boolean }) {
   const { c } = useSettings();
   const insets = useSafeAreaInsets();
@@ -302,6 +316,7 @@ export function RoundBtn({
   primary,
   active,
   dot,
+  toggle,
   size = 50,
 }: {
   icon: IconName;
@@ -310,6 +325,8 @@ export function RoundBtn({
   primary?: boolean;
   active?: boolean;
   dot?: boolean;
+  /** an on / off button (low-vision mode): screen readers hear it as a switch */
+  toggle?: boolean;
   size?: number;
 }) {
   const { c, dark } = useSettings();
@@ -317,17 +334,18 @@ export function RoundBtn({
   const fg = primary || active ? c.onPri : c.ink;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={toggle ? 'switch' : 'button'}
+      accessibilityState={toggle ? { checked: !!active } : undefined}
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [
         styles.round,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, transform: [{ scale: pressed ? 0.96 : 1 }] },
-        primary ? { boxShadow: '0 8px 20px rgba(31,74,65,0.30)' } : shadow(dark, true),
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, opacity: pressed ? PRESSED : 1 },
+        shadow(dark, true),
       ]}
     >
       <Icon name={icon} size={21} color={fg} stroke={2.1} />
-      {dot ? <View style={[styles.dot, { backgroundColor: c.acc, borderColor: bg }]} /> : null}
+      {dot ? <View style={[styles.dot, { backgroundColor: primary || active ? c.onPri : c.pri, borderColor: bg }]} /> : null}
     </Pressable>
   );
 }
@@ -358,7 +376,7 @@ const styles = StyleSheet.create({
     boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 15, minHeight: 52 },
-  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontFamily: FONTS.sb },
+  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontWeight: FONTS.sb },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 9, right: 9, width: 11, height: 11, borderRadius: 6, borderWidth: 2 },

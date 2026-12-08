@@ -1,11 +1,3 @@
-import {
-  Nunito_500Medium,
-  Nunito_600SemiBold,
-  Nunito_700Bold,
-  Nunito_800ExtraBold,
-  Nunito_900Black,
-  useFonts,
-} from '@expo-google-fonts/nunito';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -21,13 +13,6 @@ import { ToastProvider } from '@/state/toast';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    Nunito_500Medium,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-    Nunito_900Black,
-  });
   return (
     <SafeAreaProvider>
       <SettingsProvider>
@@ -35,7 +20,7 @@ export default function RootLayout() {
           <SavedProvider>
             <DealsProvider>
               <ToastProvider>
-                <Root fontsReady={fontsLoaded || !!fontError} />
+                <Root />
               </ToastProvider>
             </DealsProvider>
           </SavedProvider>
@@ -45,10 +30,10 @@ export default function RootLayout() {
   );
 }
 
-function Root({ fontsReady }: { fontsReady: boolean }) {
+function Root() {
   const { ready, c, dark } = useSettings();
   const auth = useAuth();
-  const done = ready && fontsReady && auth.ready;
+  const done = ready && auth.ready;
 
   useEffect(() => {
     if (done) SplashScreen.hideAsync().catch(() => {});
@@ -64,7 +49,6 @@ function Root({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="assistant" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="profile" />
         <Stack.Screen name="auth" />
-        <Stack.Screen name="support" />
         <Stack.Screen name="about" />
       </Stack>
     </>

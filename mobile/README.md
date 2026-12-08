@@ -1,14 +1,15 @@
 # Tiimdi mobile app (Expo / React Native)
 
 The native Tiimdi app for Android and iOS. It talks to the same REST API as the web app (`app/main.py`);
-the backend does not change. Screens, texts (ru / kk / en) and design follow `static/index.html`.
+the backend does not change. Screens, texts (ru / kk / en) and design follow `static/index.html` (v0.26: neutral colours with
+one accent colour, system fonts, a calm map).
 
 | Tab | What it does |
 |---|---|
-| Map | MapLibre map (OpenFreeMap `liberty`, dark: a darkened `positron`), your location, one pin per venue with "price · −X%"; search field and filter button |
-| Nearby | Deal cards sorted by value (or ML), advice from `/recommend`, "Price is right" upvote |
+| Map | MapLibre map (OpenFreeMap `liberty` without shop and transport icons, dark: a darkened `positron`), your location, one plain dot per venue (no names or prices); a tap shows a small card (venue, best deal, price, discount, distance) that opens the venue; search filters the dots. The map is flat; 3D houses appear only when zoomed in close on capable phones |
+| Nearby | Deal cards sorted by value (or "picked for you"), advice from `/recommend`, "Price is right" upvote |
 | Saved | Saved deals: on the device, and in `/favorites` when signed in |
-| Settings | Profile (sign in / sign up / delete account), language, theme, low-vision mode, support form, privacy policy, terms |
+| Settings | Glasses button for low-vision mode, profile (sign in / sign up / delete account), language and theme pickers, Telegram / WhatsApp support (shown when set on the server), about, privacy policy, terms |
 
 A venue screen (Deals / Menu / Reviews / Contacts, review form, "Report") opens from a pin or a card. The assistant
 chat (`POST /ai/ask`) opens from the round sparkle button on the map.
@@ -121,14 +122,15 @@ mobile/
     (tabs)/               Map (index), Nearby, Saved, Settings
     venue/[id].tsx        venue screen
     assistant.tsx         assistant chat
-    profile.tsx auth.tsx support.tsx about.tsx
+    profile.tsx auth.tsx about.tsx
   src/
     api/                  API client (base URL, X-Device-Id, JWT) and response types
     state/                settings, account, saved deals, deals and filters, toast
-    components/           UI kit, deal card, filter sheet, tab bar, icons
-    components/map/       DealMap.tsx (native MapLibre), DealMap.web.tsx (MapLibre GL JS), layers and styles
+    components/           UI kit, deal card, filter sheet, picker, tab bar (icons only), icons
+    components/map/       DealMap.tsx (native MapLibre), DealMap.web.tsx (MapLibre GL JS), pin layers, pin card, styles
     i18n/strings.ts       ru / kk / en
-    lib/                  formatting, fuzzy search, events, storage
+    lib/                  formatting, fuzzy search, events, storage, support links, device check for 3D
+    theme/colors.ts       palette; ACCENT is the one accent colour (change it to recolour the app)
   app.config.ts           app name, ids, permissions, plugins
   eas.json                EAS build profiles
 ```

@@ -69,13 +69,12 @@ interface DealsValue {
   /** a request for the map to fly somewhere (venue "On map", assistant cards) */
   focus: { lat: number; lon: number; zoom: number; n: number } | null;
   focusOn: (lat: number, lon: number, zoom?: number) => void;
-  mlLabels: Record<string, string>;
 }
 
 const Ctx = createContext<DealsValue | null>(null);
 
 export function DealsProvider({ children }: { children: ReactNode }) {
-  const { t, settings } = useSettings();
+  const { t } = useSettings();
   const { saved } = useSaved();
   const [me, setMe] = useState(ALMATY_CENTER);
   const [filters, setFiltersState] = useState<Filters>(DEFAULT_FILTERS);
@@ -88,7 +87,6 @@ export function DealsProvider({ children }: { children: ReactNode }) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [focus, setFocus] = useState<DealsValue['focus']>(null);
-  const [mlLabels, setMlLabels] = useState<{ ru: Record<string, string>; en: Record<string, string> }>({ ru: {}, en: {} });
   const loadId = useRef(0);
   const viewed = useRef('');
 
@@ -136,12 +134,6 @@ export function DealsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     load();
   }, [load]);
-
-  useEffect(() => {
-    api<{ labels?: Record<string, string>; labels_en?: Record<string, string> }>('/ml/model').then((r) => {
-      if (r.data) setMlLabels({ ru: r.data.labels ?? {}, en: r.data.labels_en ?? r.data.labels ?? {} });
-    });
-  }, []);
 
   const setFilters = useCallback((patch: Partial<Filters>) => setFiltersState((f) => ({ ...f, ...patch })), []);
   const resetFilters = useCallback(() => setFiltersState(DEFAULT_FILTERS), []);
@@ -221,10 +213,9 @@ export function DealsProvider({ children }: { children: ReactNode }) {
     () => ({
       me, setPoint, locate, filters, setFilters, resetFilters, filtersActive, query, setQuery, items, venues, ranker, advice,
       loading, failed, loaded, load, result, quiet, venueInfo, dealsOfVenue, focus, focusOn,
-      mlLabels: settings.lang === 'en' ? mlLabels.en : mlLabels.ru,
     }),
     [me, setPoint, locate, filters, setFilters, resetFilters, filtersActive, query, items, venues, ranker, advice, loading, failed, loaded, load,
-      result, quiet, venueInfo, dealsOfVenue, focus, focusOn, mlLabels, settings.lang],
+      result, quiet, venueInfo, dealsOfVenue, focus, focusOn],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

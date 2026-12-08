@@ -6,10 +6,9 @@ export interface DealMapProps {
   radius: number;
   pins: PinCollection;
   dark: boolean;
-  lowVision: boolean;
   onPinPress: (pin: PinProps) => void;
   onMapPress: (lat: number, lon: number) => void;
-  /** space taken by the search bar and the tab bar, so flyTo centres in the visible part */
+  /** space taken by the search bar and the pin card, so flyTo centres in the visible part */
   insets: { top: number; bottom: number };
 }
 

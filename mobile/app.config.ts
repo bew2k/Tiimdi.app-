@@ -15,11 +15,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'Tiimdi',
   slug: 'tiimdi',
   scheme: 'tiimdi',
-  version: '0.25.0',
+  version: '0.26.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
-  backgroundColor: '#f6f2eb',
+  backgroundColor: '#f5f6f8',
   // Localized app name and permission text in the system dialogs (iOS)
   locales: {
     ru: './locales/ru.json',
@@ -39,7 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'app.tiimdi',
     adaptiveIcon: {
-      backgroundColor: '#1f4a41',
+      backgroundColor: '#2563eb',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -52,8 +52,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundler: 'metro',
     output: 'single',
     name: 'Tiimdi',
-    themeColor: '#f6f2eb',
-    backgroundColor: '#f6f2eb',
+    themeColor: '#f5f6f8',
+    backgroundColor: '#f5f6f8',
   },
   plugins: [
     'expo-router',
@@ -66,8 +66,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         image: './assets/splash-icon.png',
         imageWidth: 96,
-        backgroundColor: '#f6f2eb',
-        dark: { image: './assets/splash-icon.png', backgroundColor: '#121a17' },
+        backgroundColor: '#f5f6f8',
+        dark: { image: './assets/splash-icon.png', backgroundColor: '#0e1013' },
       },
     ],
     [

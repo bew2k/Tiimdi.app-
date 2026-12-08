@@ -97,7 +97,7 @@ export default function VenueScreen() {
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
             accessibilityRole="button"
             accessibilityLabel={t('back')}
-            style={[styles.back, { backgroundColor: dark ? 'rgba(27,38,34,0.92)' : '#ffffff' }, shadow(dark)]}
+            style={[styles.back, { backgroundColor: dark ? 'rgba(26,29,34,0.92)' : '#ffffff' }, shadow(dark)]}
           >
             <Icon name="back" color={c.ink} />
           </Pressable>
@@ -108,7 +108,7 @@ export default function VenueScreen() {
             {info?.name ?? ''}
           </Txt>
           <View style={styles.tags}>
-            <Tag text={`★ ${rating ?? '–'}`} color={dark ? '#f7c9a6' : '#8a3c17'} bg={c.accSoft} />
+            <Tag text={`★ ${rating ?? '–'}`} color={c.starText} bg={c.starBg} />
             {info?.category && ['canteen', 'fastfood', 'cafe', 'bakery', 'grocery', 'coffee'].includes(info.category) ? (
               <Tag text={t(info.category as 'cafe')} />
             ) : null}
@@ -169,8 +169,8 @@ export default function VenueScreen() {
                     {t(x.label)}
                   </Txt>
                   {x.n ? (
-                    <View style={[styles.count, { backgroundColor: on ? c.accSoft : c.soft }]}>
-                      <Txt w="xb" size={11} color={on ? (dark ? '#f7c9a6' : '#8a3c17') : c.mut}>
+                    <View style={[styles.count, { backgroundColor: on ? c.lav : c.soft2 }]}>
+                      <Txt w="xb" size={11} color={on ? c.pri : c.mut}>
                         {x.n}
                       </Txt>
                     </View>
@@ -184,7 +184,7 @@ export default function VenueScreen() {
             list.length ? (
               <View style={{ gap: 14 }}>
                 {list.map((d) => (
-                  <DealCard key={d.id} deal={d} why inVenue />
+                  <DealCard key={d.id} deal={d} inVenue />
                 ))}
               </View>
             ) : (
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
   ptab: { flexGrow: 1, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 14, paddingVertical: 9, paddingHorizontal: 6 },
   count: { borderRadius: 99, paddingHorizontal: 6, paddingVertical: 1 },
   irow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
-  textarea: { minHeight: 84, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontFamily: FONTS.sb, textAlignVertical: 'top' },
+  textarea: { minHeight: 84, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontWeight: FONTS.sb, textAlignVertical: 'top' },
   rh: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
   rav: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
 });

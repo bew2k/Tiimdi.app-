@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '@/api/client';
 import type { AskResponse } from '@/api/types';
 import { Icon } from '@/components/Icon';
 import { Btn, FONTS, Header, Screen, Txt, shadow } from '@/components/ui';
+import { useSupportLinks } from '@/lib/support';
 import { useDeals } from '@/state/deals';
 import { useSettings } from '@/state/settings';
 
@@ -76,6 +77,8 @@ export default function AssistantScreen() {
   const { c, dark, t, fs, dict } = useSettings();
   const deals = useDeals();
   const router = useRouter();
+  // when the assistant cannot help, it offers the Telegram / WhatsApp support links (if the operator set them)
+  const support = useSupportLinks();
   const insets = useSafeAreaInsets();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
@@ -156,16 +159,18 @@ export default function AssistantScreen() {
                           {h.sub}
                         </Txt>
                       </View>
-                      <Txt w="k" size={14} color={dark ? c.acc : c.pri}>
+                      <Txt w="b" size={14} color={c.ink}>
                         {h.price} ₸
                       </Txt>
                     </Pressable>
                   ))}
                 </View>
               ) : null}
-              {m.support ? (
-                <Btn kind="pri" small label={t('open_support')} onPress={() => router.push('/support')} style={{ marginTop: 10 }} />
-              ) : null}
+              {m.support
+                ? support.map((l) => (
+                    <Btn key={l.key} kind="pri" small icon={l.icon} label={t(l.label)} onPress={() => Linking.openURL(l.url)} style={{ marginTop: 8 }} />
+                  ))
+                : null}
             </View>
           )}
           ListFooterComponent={
@@ -229,6 +234,6 @@ const styles = StyleSheet.create({
   chips: { gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   chip: { height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center' },
   bar: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
-  input: { flex: 1, height: 50, borderRadius: 25, paddingHorizontal: 18, fontFamily: FONTS.sb },
+  input: { flex: 1, height: 50, borderRadius: 25, paddingHorizontal: 18, fontWeight: FONTS.sb },
   send: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
 });

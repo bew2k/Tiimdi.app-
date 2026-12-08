@@ -4,6 +4,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 export type IconName =
   | 'pin' | 'list' | 'heart' | 'gear' | 'search' | 'tune' | 'sparkle' | 'locate' | 'back' | 'chev' | 'phone' | 'map'
   | 'close' | 'send' | 'check' | 'user' | 'star'
+  | 'glasses' | 'globe' | 'moon' | 'telegram' | 'whatsapp' | 'info' | 'shield' | 'doc'
   | 'canteen' | 'fastfood' | 'cafe' | 'bakery' | 'grocery' | 'coffee' | 'box';
 
 interface Props {
@@ -103,6 +104,43 @@ function paths(name: IconName, p: P) {
       );
     case 'star':
       return <Path {...p} d="m12 2 3 6.6 7 .8-5.2 4.8 1.5 7-6.3-3.6L5.7 21.2l1.5-7L2 9.4l7-.8z" />;
+    case 'glasses':
+      return (
+        <>
+          <Circle {...p} cx="6.5" cy="14.5" r="3.6" />
+          <Circle {...p} cx="17.5" cy="14.5" r="3.6" />
+          <Path {...p} d="M10.1 14.2c1.2-.9 2.6-.9 3.8 0M2.9 14.2 4.6 8M21.1 14.2 19.4 8" />
+        </>
+      );
+    case 'globe':
+      return (
+        <>
+          <Circle {...p} cx="12" cy="12" r="9" />
+          <Path {...p} d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" />
+        </>
+      );
+    case 'moon':
+      return <Path {...p} d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />;
+    case 'telegram':
+      return <Path {...p} d="M21 4 3 11l6 2.5M21 4l-3 16-9-6.5M21 4 9 13.5V19l3-3.2" />;
+    case 'whatsapp':
+      return (
+        <>
+          <Path {...p} d="M4 20l1.3-4A8 8 0 1 1 8.5 19z" />
+          <Path {...p} d="M9 9.5c.3 2 2.5 4.3 5 5l1.2-1.3-1.8-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-1.8z" />
+        </>
+      );
+    case 'info':
+      return (
+        <>
+          <Circle {...p} cx="12" cy="12" r="9" />
+          <Path {...p} d="M12 11v6M12 7.5v.5" />
+        </>
+      );
+    case 'shield':
+      return <Path {...p} d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z" />;
+    case 'doc':
+      return <Path {...p} d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" />;
     case 'canteen':
       return <Path {...p} d="M4 12h16a8 8 0 0 1-16 0zM9 4c0 2 2 2 2 4M14 4c0 2 2 2 2 4" />;
     case 'fastfood':
